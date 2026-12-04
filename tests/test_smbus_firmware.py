@@ -17,7 +17,7 @@ class SMBusFirmwareTests(unittest.TestCase):
         compiler=[sys.executable,"-m","ziglang","cc"] if importlib.util.find_spec("ziglang") else [os.environ.get("CC") or shutil.which("cc") or "gcc"]
         cls.temp=tempfile.TemporaryDirectory();cls.addClassCleanup(cls.temp.cleanup)
         cls.exe=Path(cls.temp.name)/("smbus.exe" if os.name=="nt" else "smbus")
-        sources=["tests/native/smbus_harness.c","firmware/smbus.c","firmware/smbus_commands.c","firmware/usb_commands.c","firmware/usb_output.c"]
+        sources=["tests/native/smbus_harness.c","firmware/smbus.c","firmware/smbus_commands.c","firmware/usb_commands.c","firmware/usb_output.c","tests/native/npcx_stub.c", "tests/native/mec_stub.c"]
         subprocess.run(compiler+["-std=c11","-Wall","-Wextra","-Werror","-Itests/native","-Ifirmware",*sources,"-o",str(cls.exe)],cwd=ROOT,check=True,capture_output=True,text=True,timeout=180)
 
     def run_c(self,*args):

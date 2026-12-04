@@ -18,6 +18,84 @@ from app.ene import EneFlashProtocol
 
 
 class GuiLifecycleTests(unittest.TestCase):
+    def test_mec_catalog_uses_fixed_integrated_flash_without_region_inputs(self):
+        from app.mec import MecFlashProtocol
+        w = self.window
+        w.manufacturer.setCurrentText("Microchip")
+        self.assertEqual([w.model.itemText(i) for i in range(w.model.count())], ["MEC1527", "MEC1727"])
+        w.model.setCurrentText("MEC1527")
+        self.assertEqual((w.sda_label.text(), w.scl_label.text()), ("SWDIO", "SWCLK"))
+        self.assertTrue(w.detect.isEnabled())
+        self.assertEqual(w.flash_size.value(), 512)
+        self.assertFalse(w.flash_size.isEnabled())
+        self.assertFalse(hasattr(w, "mec_layout") or hasattr(w, "mec_cs") or hasattr(w, "mec_offset"))
+        identity = (0x00237401, 0x620613)
+        protocol = MecFlashProtocol("MEC1527", identity, 524288, 0, 0, 0, 524288, 0, 0)
+        w.on_finished("connect", (identity, False, protocol))
+        self.assertTrue(w.read.isEnabled() and w.write.isEnabled() and w.erase.isEnabled())
+        self.assertNotIn("offset", w.identity_details.text())
+        self.assertFalse(w.keepalive.isActive())
+        w.model.setCurrentText("MEC1727")
+        self.assertIsNone(w.connected_identity)
+        self.assertFalse(w.write.isEnabled())
+        self.assertEqual(w.flash_size.value(), 512)
+        w.manufacturer.setCurrentText("ITE")
+        w.model.setCurrentText("IT8xxx")
+        self.assertEqual(w.flash_size.value(), 256)
+        self.assertTrue(w.flash_size.isEnabled())
+
+    def test_mec_fixed_size_survives_disconnect_and_protection_blocks_writes(self):
+        from app.mec import MecFlashProtocol
+        w = self.window
+        w.manufacturer.setCurrentText("Microchip")
+        w.model.setCurrentText("MEC1727")
+        self.assertTrue(w.detect.isEnabled())
+        self.assertFalse(w.flash_size.isEnabled())
+        identity = (0x00227401, 0x620613)
+        protocol = MecFlashProtocol("MEC1727", identity, 524288, 0x1C, 0, 0, 524288, 0, 0)
+        w.on_finished("connect", (identity, False, protocol))
+        self.assertEqual(w.flash_size.value(), 512)
+        self.assertTrue(w.read.isEnabled())
+        self.assertFalse(w.write.isEnabled() or w.erase.isEnabled())
+        w.sda.setValue(10)
+        self.assertIsNone(w.connected_identity)
+        self.assertEqual(w.flash_size.value(), 512)
+        self.assertFalse(w.read.isEnabled() or w.write.isEnabled() or w.erase.isEnabled())
+
+    def test_npcx_detection_sets_capacity_and_preserves_ite_size(self):
+        from app.npcx import NpcxFlashProtocol
+        w = self.window
+        w.manufacturer.setCurrentText("Nuvoton")
+        w.model.setCurrentText("NPCX997KAABX")
+        self.assertEqual((w.sda_label.text(), w.scl_label.text()), ("SWDIO", "SWCLK"))
+        self.assertEqual(w.flash_size.value(), 0)
+        self.assertFalse(w.flash_size.isEnabled())
+        identity = (0x200926, 0xEF4013)
+        protocol = NpcxFlashProtocol("NPCX997KAABX", identity, 512*1024, 0, 0)
+        w.on_finished("connect", (identity, False, protocol))
+        self.assertEqual(w.flash_size.value(), 512)
+        self.assertTrue(w.read.isEnabled() and w.write.isEnabled() and w.erase.isEnabled())
+        self.assertIn("JEDEC 0xEF4013", w.identity_details.text())
+        self.assertFalse(w.keepalive.isActive())
+        w.manufacturer.setCurrentText("ITE")
+        w.model.setCurrentText("IT8xxx")
+        self.assertEqual(w.flash_size.value(), 256)
+        self.assertEqual((w.sda_label.text(), w.scl_label.text()), ("SDA", "SCL"))
+
+    def test_npcx_write_protection_exposes_only_read(self):
+        from app.npcx import NpcxFlashProtocol
+        w = self.window
+        w.manufacturer.setCurrentText("Nuvoton")
+        w.model.setCurrentText("NPCX997KAABX")
+        identity = (0x200926, 0xEF4012)
+        protocol = NpcxFlashProtocol("NPCX997KAABX", identity, 256*1024, 0x1c, 0)
+        w.on_finished("connect", (identity, False, protocol))
+        self.assertTrue(w.read.isEnabled())
+        self.assertFalse(w.write.isEnabled() or w.erase.isEnabled())
+        w.sda.setValue(4)
+        self.assertEqual(w.flash_size.value(), 0)
+        self.assertIsNone(w.connected_identity)
+
     def test_ite5_connect_exposes_all_flash_operations_without_status_labels(self):
         from app.flash_protocols import protocol_for
         for family, chip in (("IT51xx", 0x5122), ("IT55xx", 0x5570), ("IT51xx", 0x51526)):

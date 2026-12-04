@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from .ec import save_new
 from .models import FAMILIES_BY_MANUFACTURER
 from .ene_models import ene_model
+from .npcx_models import validate_swd_pins
 from .wiring_diagram import WiringDiagram
 from .style import STYLESHEET
 from .gui_layout import build_layout, InterfaceBar, WorkspaceTabs
@@ -128,7 +129,7 @@ class Window(SparkWindow):
         self.model.setEnabled(config_enabled and
                               self.manufacturer.currentText() in FAMILIES_BY_MANUFACTURER)
         self.flash_size.setEnabled(config_enabled and profile is not None and
-                                   profile.fixed_flash_size is None)
+                                   profile.fixed_flash_size is None and profile.transport != "npcx_swd")
         self.detect.setEnabled(config_enabled and port_selected and profile is not None)
         self.read.setEnabled(idle and self.pending_read is None and (port_selected and profile is not None and
                               profile.read_protocol and self.connected_identity is not None and
@@ -137,6 +138,7 @@ class Window(SparkWindow):
                              profile is not None and profile.read_protocol and
                              self.connected_identity is not None and
                              self.connected_protocol is not None and
+                             getattr(self.connected_protocol, "writable", True) and
                              self.flash_size_bytes() in profile.flash_sizes)
         self.write.setEnabled(destructive_ready)
         self.erase.setEnabled(destructive_ready)
@@ -165,6 +167,8 @@ class Window(SparkWindow):
             hint = "Select a supported flash size to enable operations."
         elif self.connected_protocol is None:
             hint = "Read is available; the write protocol could not be identified."
+        elif not getattr(self.connected_protocol, "writable", True):
+            hint = "Read is available. Flash write protection is active."
         else:
             hint = "Ready to read, write or erase."
         self.next_step.setText(hint)
@@ -312,6 +316,11 @@ class Window(SparkWindow):
         self.connected_protocol = None
         if not self._operation_active and self.status.text() == "EC connected":
             self.set_status("Ready")
+        profile = self.model.currentData()
+        if profile is not None and profile.transport == "npcx_swd":
+            self.flash_size.blockSignals(True)
+            self.flash_size.setValue(0)
+            self.flash_size.blockSignals(False)
         self.update_identity_label()
         self.update_buttons()
 
@@ -321,7 +330,9 @@ class Window(SparkWindow):
     def update_identity_label(self):
         size = self.flash_size_bytes()
         profile = self.model.currentData()
-        if profile is not None and profile.fixed_flash_size is not None:
+        if profile is not None and profile.transport == "npcx_swd":
+            selected = f"{size // 1024} KiB detected" if size else "Size detected on connection"
+        elif profile is not None and profile.fixed_flash_size is not None:
             source = "model default"
             selected = f"{size // 1024} KiB ({source})"
         elif size and profile is not None and size not in profile.flash_sizes:
@@ -333,7 +344,11 @@ class Window(SparkWindow):
             self.identity_details.setText(" ")
             return
         chip, version = self.connected_identity
-        if self.manufacturer.currentText() == "ENE":
+        if profile is not None and profile.transport in ("npcx_swd", "mec_swd"):
+            self.identity.setText(f"Connected  |  {self.model.currentText()}  |  {selected}")
+            details = f"SOC 0x{chip:08X}  /  JEDEC 0x{version:06X}"
+            self.identity_details.setText(details)
+        elif self.manufacturer.currentText() == "ENE":
             self.identity.setText(f"Connected  |  {self.model.currentText()}  |  {selected}")
             self.identity_details.setText(f"HW 0x{chip:02X}  /  EDI 0x{version:02X}")
         else:
@@ -342,7 +357,10 @@ class Window(SparkWindow):
 
     def on_flash_size_changed(self):
         profile = self.model.currentData()
-        if profile is not None and profile.fixed_flash_size is None:
+        if profile is not None and profile.transport == "mec_swd":
+            self.reset_identity()
+            return
+        if profile is not None and profile.fixed_flash_size is None and profile.transport not in ("npcx_swd", "mec_swd"):
             self._manual_flash_size_kib = self.flash_size.value()
         self.update_identity_label()
         self.update_buttons()
@@ -386,8 +404,15 @@ class Window(SparkWindow):
             "the target; use common Pico/board ground. Power the EC from its board."
         )
         fixed = profile.fixed_flash_size if profile else None
+        npcx = profile is not None and profile.transport == "npcx_swd"
+        self.flash_size.setSingleStep(64)
         self.flash_size.blockSignals(True)
-        if fixed is not None:
+        if npcx:
+            self.flash_size.setRange(0, 1024)
+            self.flash_size.setSpecialValueText("Auto")
+            self.flash_size.setValue(0)
+            self.flash_size.setToolTip("Detected from the flash JEDEC ID when connecting.")
+        elif fixed is not None:
             self.flash_size.setRange(fixed // 1024, fixed // 1024)
             self.flash_size.setSpecialValueText("")
             self.flash_size.setValue(fixed // 1024)
@@ -405,8 +430,13 @@ class Window(SparkWindow):
         families = FAMILIES_BY_MANUFACTURER.get(self.manufacturer.currentText(), ())
         ene = self.manufacturer.currentText() == "ENE"
         ite = self.manufacturer.currentText() == "ITE"
+        npcx = self.manufacturer.currentText() in ("Nuvoton", "Microchip")
         for widget in (self.sda_field, self.scl_field):
-            widget.setVisible(ite)
+            widget.setVisible(ite or npcx)
+        self.sda_label.setText("SWDIO" if npcx else "SDA")
+        self.scl_label.setText("SWCLK" if npcx else "SCL")
+        self.sda.setToolTip("Pico GPIO connected to EC SWDIO" if npcx else "Pico GPIO connected to EC SDA")
+        self.scl.setToolTip("Pico GPIO connected to EC SWCLK" if npcx else "Pico GPIO connected to EC SCL")
         self.ene_wiring.setVisible(ene)
         self.model.blockSignals(True)
         self.model.clear()
@@ -434,9 +464,10 @@ class Window(SparkWindow):
             return
         if action in ("connect", "read", "write", "erase"):
             self.battery.stop_monitor()
-        if profile.transport == "ite":
+        if profile.transport in ("ite", "npcx_swd", "mec_swd"):
             try:
-                validate_ite_pins(self.sda.value(), self.scl.value())
+                validator = validate_swd_pins if profile.transport in ("npcx_swd", "mec_swd") else validate_ite_pins
+                validator(self.sda.value(), self.scl.value())
             except ValueError as exc:
                 QMessageBox.information(self, "Select GPIO pins", str(exc))
                 return
@@ -474,6 +505,11 @@ class Window(SparkWindow):
             message = (f"This will {label} the EC flash. "
                        + ("The written image will be verified. " if action == "write" else "")
                        + "Continue?")
+            if profile.transport == "mec_swd":
+                p = self.connected_protocol
+                message = (f"This will {label} the complete {p.size // 1024} KiB EC flash. "
+                           + ("The written image will be verified. " if action == "write" else "Erased bytes will be verified. ")
+                           + "Continue?")
             if not confirmed and QMessageBox.question(self, "Confirm EC flash operation", message,
                                     QMessageBox.StandardButton.Yes |
                                     QMessageBox.StandardButton.No,
@@ -540,12 +576,18 @@ class Window(SparkWindow):
             (chip, version), hold_active, detected_protocol = result
             self.connected_identity = (chip, version)
             self.connected_protocol = detected_protocol
+            if self.model.currentData().transport in ("npcx_swd", "mec_swd") and detected_protocol is not None:
+                self.flash_size.blockSignals(True)
+                self.flash_size.setValue(detected_protocol.size // 1024)
+                self.flash_size.blockSignals(False)
             self.update_identity_label()
             self.set_status("EC connected", "success")
             self.progress.hide()
             if detected_protocol:
                 self.note(f"Flash protocol: {detected_protocol.name} ({detected_protocol.program_method})")
-            if detected_protocol is not None and self.flash_size_bytes() in self.model.currentData().flash_sizes:
+            if detected_protocol is not None and not getattr(detected_protocol, "writable", True):
+                self.note("Read is available. Flash write protection is active; automatic unprotection is not provided.")
+            elif detected_protocol is not None and self.flash_size_bytes() in self.model.currentData().flash_sizes:
                 self.note("EC connected. Read, Write and Erase are available.")
             elif self.model.currentData().read_protocol:
                 if self.flash_size_bytes() in self.model.currentData().flash_sizes:
@@ -569,6 +611,8 @@ class Window(SparkWindow):
         elif action in ("write", "erase"):
             self.set_status("Write completed - Verify OK" if action == "write" else "Erase completed", "success")
             self.note("Write complete and verified." if action == "write" else "Erase complete.")
+            if self.manufacturer.currentText() in ("Nuvoton", "Microchip"):
+                self.note("Power-cycle the target board after restoring its firmware to load the new image.")
             if current:
                 self.connected_identity = result
             self.update_buttons()
@@ -579,6 +623,8 @@ class Window(SparkWindow):
         chip = self.pending_identity[0] if self.pending_identity else 0
         prefix = (f"ENE-{self.model.currentText().replace(' ', '')}-HW{chip:02X}" if self.manufacturer.currentText() == "ENE"
                   else f"ITE-{chip:04X}")
+        if self.manufacturer.currentText() in ("Nuvoton", "Microchip"):
+            prefix = f"Nuvoton-{self.model.currentText().split(' / ')[0]}-SOC{chip:06X}"
         suggested = self.last_directory("images") / (
             f"{prefix}-{len(self.pending_read) // 1024}KiB-"
             f"{datetime.now():%Y%m%d-%H%M%S}.bin"
@@ -631,7 +677,7 @@ class Window(SparkWindow):
 
     def refresh_debug_hold(self):
         if (self.workspaces.currentIndex() != 0 or self.controller.busy or self.battery.monitoring or self.connected_identity is None or
-                self.manufacturer.currentText() == "ENE"):
+                self.manufacturer.currentText() in ("ENE", "Nuvoton")):
             return
         self.start("keepalive")
 

@@ -11,13 +11,13 @@ has its own wiring and controls.
 
 | EC Programmer | PD Controller | Battery Analyzer |
 | --- | --- | --- |
-| Identify supported ITE and ENE controllers | Identify a TI 4CC host interface | Read standard SBS battery information |
-| Read, erase and write supported EC flash | Read, erase and write external SPI through the PD controller | View voltage, current, temperature, charge and capacities |
+| Identify supported ITE, ENE, Microchip MEC and Nuvoton NPCX controllers | TI, Infineon/Cypress and STMicroelectronics PD controllers | Read standard SBS battery information |
+| Read, erase and write supported EC flash | Read, erase and write external SPI, CCG firmware regions or ST configuration NVM | View voltage, current, temperature, charge and capacities |
 | Verify the complete written image | Verify the complete written image and erased contents | Plot live readings and save PDF, CSV or JSON reports |
 | Model-specific ENE wiring diagrams | Model selection, configurable GPIOs and automatic host-address discovery | Search connector references and see their Pico connections |
 | Stage progress, saved backups and operation log | Stage progress, saved backups and operation log | Controller status and cell voltages where supported |
 
-[Download Spark 0.6.1](https://github.com/raczzoli/spark/releases/tag/v0.6.1) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
+[Download Spark 0.7.0](https://github.com/raczzoli/spark/releases/tag/v0.7.0) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
 [EC wiring guide](docs/HARDWARE.md) · [Battery guide](docs/BATTERIES.md)
 
 ## Get started
@@ -49,8 +49,8 @@ the EC workspace.
 
 | Manufacturer | Model / family | Operations |
 | --- | --- | --- |
-| ITE | IT51xx | Read, Write, Erase — Untested |
-| ITE | IT55xx | Read, Write, Erase — Untested |
+| ITE | IT51xx | Read, Write, Erase |
+| ITE | IT55xx | Read, Write, Erase |
 | ITE | IT8xxx | Read, Write, Erase |
 | ENE | KB9012QF | Read, Write, Erase |
 | ENE | KB9022Q | Read, Write, Erase |
@@ -59,6 +59,8 @@ the EC workspace.
 | ENE | KB9052QD | Read, Write, Erase |
 | ENE | KB9052QE (E0/0B) | Read, Write, Erase — 128 KiB |
 | ENE | KB9548QF2 (A0/07) | Read, Write, Erase — 160 KiB |
+| Microchip | MEC1527, MEC1727 (512 KiB integrated flash) | Read, Write, Erase |
+| Nuvoton | NPCX4M8F, NPCX7 and NPCX9 models listed below | Read, Write, Erase |
 
 KB9052QE E0/0B identification was reported from the user target. The profile
 uses the KB9052Q wiring reference and 128 KiB range; capacity and physical
@@ -84,6 +86,76 @@ programming and 1 KiB sector erase; KGD eFlash uses page programming and
 4 KiB sector erase. IT51xx/IT55xx use the v2 command path. Select the target's
 flash size from 64, 128, 192, 256, 384, 512 or 1024 KiB. Write verifies the
 complete image after programming. See [ITE protocol details](docs/ITE.md).
+
+### Microchip MEC through SWD
+
+Select **Microchip**, then **MEC1527** or **MEC1727**, and connect. **Size** is
+fixed at 512 KiB. Read, Write and Erase operate on the complete integrated
+flash; Write includes erase and complete readback verification. Layout, chip
+select and EC offset are selected by the application.
+
+| Model | Device ID | Accepted sub-IDs | Integrated flash | Operations |
+| --- | --- | --- | --- | --- |
+| MEC1527 | 0023 | 73, 74 | SST25PF040C, 512 KiB | Read, Write, Erase, verification |
+| MEC1727 | 0022 | 74, 77 | SST25PF040C, 512 KiB | Read, Write, Erase, verification |
+
+The application checks the selected EC identity, SST25PF040C JEDEC `620613`,
+512 KiB capacity and the complete flash range. Supply a complete 512 KiB image,
+including its boot metadata. Other MEC models and external/shared-flash regions
+are not offered by the application.
+
+The existing board/Boot ROM SPI routing must provide access to the integrated
+flash. The engine does not change or independently verify that pin routing.
+Active eSPI SAF ownership, ongoing SPI transfers and occupied FIFOs stop the
+connection. Flash write protection blocks Write and Erase; automatic unprotection,
+EEPROM, OTP and security-register programming are outside these operations.
+
+Pico defaults are **GP3 SWDIO**, **GP2 SWCLK** and common **GND**. Select the
+GPIOs in the application and confirm the target's signal levels. Power the EC
+from its motherboard. After erase/write, or a failed flash operation, the core
+stays halted; restore the image and power-cycle the board.
+
+The same Pico firmware contains ITE, ENE, NPCX and MEC operations. OpenOCD,
+MPLAB and additional runtime packages are not required. Protocol details,
+register references and the Microchip data sheets are linked in
+[MEC implementation](docs/MEC.md).
+
+### Nuvoton NPCX through SWD
+
+Select **Nuvoton** and the model in EC Programmer, then connect. **Size** is
+detected from the flash JEDEC ID and cannot be entered manually. Read makes
+one pass; Write erases, programs and verifies the entire detected flash.
+Erase reports completion of the sector erase commands. These operations use the combined Pico
+firmware without OpenOCD, Debugprobe or additional runtime packages.
+
+| Model / family selector | Required generation / device ID | Flash capacity | Operations |
+| --- | --- | --- | --- |
+| NPCX4M8F | 0A / 23 | 1024 KiB | Read, Write, Erase, verification |
+| NPCX796FB / NPCX7M6FB | 07 / 21 | 1024 KiB | Read, Write, Erase, verification |
+| NPCX796FC / NPCX7M6FC | 07 / 29 | 512 KiB | Read, Write, Erase, verification |
+| NPCX797FC / NPCX7M7FC | 07 / 20 | 512 KiB | Read, Write, Erase, verification |
+| NPCX993F / NPCX9M3F | 09 / 25 | 512 KiB | Read, Write, Erase, verification |
+| NPCX996F / NPCX9M6F | 09 / 21 | 512 KiB | Read, Write, Erase, verification |
+| NPCX997KAABX | NPCX9 generation check; see identity rules below | Detected: 256, 512 or 1024 KiB | Read, Write, Erase, verification |
+| NPCX9M7F | 09 / 22 | 1024 KiB | Read, Write, Erase, verification |
+
+For **NPCX997KAABX**, the exact package DEVICE_ID mapping is not published.
+The profile uses the NPCX9 FIU/CS1 path and checks vendor `20`, generation `09`,
+Cortex-M4 and a device ID other than `00` or `FF`. It displays the actual
+SOC/JEDEC identifiers and accepts flash IDs `EF4012`, `EF4013` and `EF4014`.
+This check identifies the compatible generation and flash; it cannot establish
+the printed package marking. Unknown flash IDs stop connection.
+
+All profiles require accessible SWD. Locked debug, physical reset entry,
+JTAG-only access, OTP/security programming and automatic flash unprotection
+are outside these operations. Protected flash remains readable; Write and
+Erase are disabled. After erase/write, or a failed flash operation, the core
+stays halted; restore the image and power-cycle the board.
+
+Pico defaults are **GP3 SWDIO**, **GP2 SWCLK** and common **GND**; GPIOs are
+selectable. Power the EC from its motherboard and confirm the target signal
+levels and connection points. Model identities, register references and
+protocol details are in [NPCX implementation](docs/NPCX.md).
 
 ### Connect an ITE EC
 
@@ -122,7 +194,8 @@ keyboard connector positions. See [ENE model pinouts](docs/ENE_PINOUTS.md) and
 
 1. Select **Manufacturer** and **Model / Family**.
 2. For ITE, choose the GPIOs and flash **Size**. For ENE, Size is filled from
-   the selected model.
+   the selected model. For Nuvoton or Microchip, choose SWDIO/SWCLK GPIOs.
+   Nuvoton Size is detected during connection; Microchip Size is fixed at 512 KiB.
 3. Click **Connect to EC** and follow any power-cycle prompt.
 4. Choose **Read**, **Write** or **Erase**. Write erases, programs and verifies
    the complete image; it does not create an automatic backup.
@@ -138,9 +211,10 @@ locates a saved backup.
 
 ## PD Controller
 
-The **PD Controller** tab reads, writes and erases external SPI flash through
-the PD controller's **TI 4CC I²C host interface**. Connect Pico to the PD
-controller's SDA/SCL pins; the SPI flash stays connected to the controller.
+The **PD Controller** tab reads, writes and erases controller memory through I²C:
+TI external SPI flash, CCG internal firmware regions, and STUSB4500/4700/4710
+configuration NVM. Connect Pico to the
+controller's host SDA/SCL pins. External SPI stays connected to its controller.
 
 | Pico default | Target signal |
 | --- | --- |
@@ -152,38 +226,60 @@ Power the target separately and confirm its host-interface pinout, bus pull-ups
 and 3.3 V logic. The SDA/SCL GPIOs are selectable in the PD workspace.
 
 1. Choose the exact **Model** from the **Select model** field.
-2. Locate the external SPI flash on the target board and determine its capacity
+2. For external SPI, locate the flash on the target board and determine its capacity
    from its marking or datasheet. Select that capacity in **Size**, beside SDA/SCL.
+   Internal-memory models display their documented capacity with editing disabled.
 3. Click **Connect to PD**. Spark discovers the I²C address automatically and
    displays the controller's firmware version.
 4. Choose **Read**, **Write** or **Erase**.
 
-**Size** starts empty and remains editable. External SPI capacity can vary
+For external SPI, **Size** starts empty and remains editable. Capacity can vary
 between boards using the same PD controller, so Spark does not preselect it from
 the model, previous settings or backups. Changing the model, wiring or USB
 connection clears the selection; identifying a different controller also clears
 it. The current TI host interface does not expose automatic flash-capacity
 detection.
 
-- **Read** reads the entire selected range from address zero and opens a save
+- **Read** reads the selected memory region and opens a save
   dialog. Canceling the dialog retains the image until **Save…** or **Discard**.
   Existing backup files are never overwritten.
-- **Write** accepts a complete binary image matching the selected flash capacity,
+- **Write** for TI/ST accepts a complete binary image matching the selected capacity,
   erases that range, programs the image and verifies every byte. Use a full SPI
   image including its headers, rather than a patch bundle intended for RAM loading.
-- **Erase** erases the selected range and reads it back to verify that every byte
+- **Erase** for TI/ST erases the selected range and reads it back to verify that every byte
   is `FF`. It does not restart the PD controller.
 
 Save a backup before Write or Erase; these operations do not automatically save
 one. Each saved read includes a `.pd.json` file with the controller identity,
 selected size and image checksum. Progress shows the operation stage, transferred
-whole KiB and elapsed time; **Open folder** locates the saved image.
+whole KiB (bytes for small NVM images) and elapsed time; **Open folder** locates the saved image.
+
+CCG HPI reads save the firmware region after the bootloader and record its actual
+flash offset and length in the backup metadata. Write accepts this region dump or
+a full-flash binary whose bootloader portion is excluded. It validates CY/IF
+firmware metadata and checksums, enters the HPI bootloader, clears the firmware
+region, programs firmware bodies before committing metadata, and verifies readback
+and controller firmware validation. Controller-generated boot-sequence counters are
+checked against their documented values; other bytes must match. Erase invalidates
+metadata and clears firmware rows to zero while preserving the bootloader.
+Sequence counters maintained by the controller can remain nonzero.
+
+CCG remains in bootloader mode afterwards; power-cycle after restoring firmware
+to start the application. The board must expose a separate HPI bootloader with
+access to the selected region. CCG6DF hybrid secondary-base layouts, signed-update
+restrictions, protected bootloader/SROM replacement and SWD programming are not
+handled by this path. A rejected bootloader request stops before erase.
+
+STUSB4500/4700/4710 operations access their fixed 40-byte customer configuration NVM. This is
+configuration data, not executable firmware. Write erases, programs all five
+sectors and verifies every byte; power-cycle the controller afterwards to reload
+the configuration. Binary images must contain exactly 40 bytes.
 
 Keep target power connected through programming and verification. Only one
 workspace can own Pico at a time, and unsaved EC or PD reads must be saved or
-discarded before switching tools. This workspace accesses external SPI flash;
-internal ROM extraction, internal-flash programming and RAM patch loading are
-not provided.
+discarded before switching tools. Internal ROM extraction and RAM patch loading
+are not provided. See [PD protocols and memory regions](docs/PD.md) for source
+documentation and operation boundaries.
 
 ## Battery Analyzer
 
@@ -312,6 +408,32 @@ algorithm or battery key resides. No server request, license operation, addition
 full key-pair attempt or battery reset was performed in this follow-up. No key
 or functioning independent Unseal procedure has been recovered.
 
+On 2026-11-27 a connected Asus B31N1726 was physically identified as
+`AS3GTSD3KB / FX50442 / PYC0`, serial `0x1693`, controller `4556`, firmware
+`4556023100350204750200` (2.31), using GP7/GP9 and verified PEC. Its
+OperationStatus was `00000387`, SafetyStatus and PFStatus were both zero,
+and the three cell readings were 3693/3693/3687 mV. The BQ40-compatible
+status interpretation reported Sealed with both charge and discharge FETs on;
+no protection lockout was observed in those registers. No physical
+charge/discharge test was performed.
+
+Under the owner's explicit authorization, the three candidate pairs recovered
+or corroborated in the supplied EEPROM collection (`0414/3672`, `1627/1936`,
+`2C22/284B`) were each tried once using the documented TI two-word Unseal
+sequence as an OEM compatibility hypothesis. Each pair took about 0.104 s,
+with a 4.2 s wait before each attempt. All six writes were acknowledged, but
+three status polls after each pair and the final snapshot still showed Sealed,
+OperationStatus `00000387`, and zero SafetyStatus/PFStatus. Final SBS words,
+identity strings and cell readings matched the pre-test snapshot. No Full
+Access attempt, reset, PF clear, FET forcing, configuration write or firmware
+operation was performed. COM9 was closed with acknowledged SMBus cleanup.
+This result does not establish the OEM security protocol or a working key for
+`4556 / 0231`; no new application service support is claimed. The two supplied
+B31N1726-style dumps store `AS1GUCD3KB / FX50442 / PYI0`, whereas the connected
+pack reports a different manufacturer and chemistry. The live evidence is
+recorded in `build/B31N1726-unseal-test.json` and in the physical follow-up
+section of `devtools/battery_eeprom_analysis.json`.
+
 ## Supported Pico boards
 
 - **Raspberry Pi:** Pico, Pico W, Pico 2 and Pico 2 W. Header-equipped variants
@@ -320,16 +442,21 @@ or functioning independent Unseal procedure has been recovered.
 - **Seeed Studio:** XIAO RP2040 and XIAO RP2350.
 
 Choose the exact UF2 in the [board-to-firmware map](docs/BOARD_FIRMWARES.md).
-Both workspaces use USB CDC with the standard Windows serial driver. On the
+All three workspaces use USB CDC with the standard Windows serial driver. On the
 Waveshare RP2350-USB-A, connect the PC through **USB-C**. Board-specific photos
 and printed pin labels do not replace the GPIO mapping for the selected task.
 
 ## Testing and feedback
 
-Release 0.5.0 validation (2026-11-20): 274 automated tests passed on Windows,
-including native C firmware regressions. All ten board profiles compiled and
-passed UF2 board/family/build validation; packaged startup passed with temporary
-settings. This release preparation did not include physical target tests.
+Release **0.7.0** (2026-12-04): **423 automated tests passed on Windows**.
+All ten firmware builds, UF2 metadata checks and packaged application startup
+passed. The application and firmware share build **`521faec9e613`**.
+
+The release build runs the Python host/GUI tests and native C firmware tests,
+compiles all ten Pico board profiles and checks their UF2 board/family/build
+metadata. Packaged startup and GUI checks use temporary settings with physical
+USB discovery disabled. NPCX and MEC flash tests use simulated targets.
+Release test counts and checksums are recorded with each GitHub Release.
 
 Report EC, battery or interface results in [GitHub Issues](https://github.com/raczzoli/spark/issues).
 Include the Pico model, application/firmware versions, target model and operation.

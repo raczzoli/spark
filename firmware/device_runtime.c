@@ -7,20 +7,32 @@
 #include "ite_dbgr.h"
 #include "ene_edi.h"
 #include "smbus.h"
+#include "npcx.h"
+#include "mec.h"
 
 void device_tick(void) {
-    if (smb_active()) smb_tick();
+    if (mec_active()) mec_tick();
+    else if (npcx_active()) npcx_tick();
+    else if (smb_active()) smb_tick();
     else dbgr_hold_tick();
 }
 bool device_release(void) {
+    /* Finish SWD cleanup before another engine can release shared GPIOs. */
+    bool okay = npcx_close();
+    bool mec_okay = mec_close();
+    okay = okay && mec_okay;
     smb_close();
     /* RELEASE retains the ITE debug hold for legacy host connections. */
-    bool okay = ene_close();
+    bool ene_okay = ene_close();
     release_bus();
-    return okay;
+    return okay && ene_okay;
 }
 bool device_end_session(void) {
+    bool okay = npcx_close();
+    bool mec_okay = mec_close();
+    okay = okay && mec_okay;
     smb_close();
     dbgr_end_session();
-    return ene_close();
+    bool ene_okay = ene_close();
+    return okay && ene_okay;
 }

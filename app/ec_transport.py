@@ -15,6 +15,10 @@ class ECTransport(PicoTransport):
         "AAIV2_256": 25, "PAGE64": 25, "ERASESECTOR": 25,
         "ENTERDBGR": 8, "WAVESWEEP": 8, "WAVEPOWER": 50,
         "ENEOPEN": 15,
+        "MECOPEN": 35, "MECREAD": 35, "MECWRITE": 35,
+        "MECERASE": 35, "MECCHECK": 35, "MECCLOSE": 5,
+        "NPCXOPEN": 20, "NPCXREAD": 20, "NPCXWRITE": 20,
+        "NPCXERASE": 20, "NPCXCHECK": 5, "NPCXCLOSE": 5,
     }
 
     def __init__(self, port, timeout=2):

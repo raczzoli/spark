@@ -1,0 +1,442 @@
+BATTERY EEPROM STATIC ANALYSIS
+2026-11-26
+
+PHYSICAL FOLLOW-UP: B31N1726, 2026-11-27
+An explicitly authorized physical test was performed after the static analysis.
+Live identity: AS3GTSD3KB / FX50442 / PYC0, serial 0x1693, controller 0x4556,
+firmware 4556023100350204750200 (2.31). This is a different stored manufacturer
+and chemistry from both supplied B31N1726-style dumps (AS1GUCD3KB / PYI0).
+The static dump analysis does not establish those dumps' firmware versions.
+
+The live pack reported Sealed, OperationStatus 00000387, SafetyStatus 00000000,
+PFStatus 00000000 and both charge/discharge FETs on under the compatible BQ40
+status layout. Voltage was 11.072 V, state of charge 6%, 298 cycles, design
+capacity 4110 mAh, reported full capacity 2814 mAh. Cell readings were
+3693/3693/3687 mV, with the unused fourth input zero. No protection lockout
+was observed in the monitored registers; no charge/discharge test was run.
+
+The three observed candidates (0414/3672, 1627/1936 and 2C22/284B) were each
+tried once with the BQ40Z50 two-word protocol as an OEM compatibility hypothesis.
+All six key-word writes were acknowledged. Each pair completed in about
+0.104 seconds; 4.2 seconds elapsed before each attempt. Three status polls
+per candidate and a complete final snapshot all showed Sealed and unchanged
+operation/safety/PF values. Final SBS words, strings and cell readings matched
+the pre-test snapshot exactly. No candidate yielded a verified Unseal.
+
+The exact OEM security protocol remains unconfirmed. Failure under this
+compatibility hypothesis does not prove that no independent Unseal method exists.
+No Full Access pair, reset, PF clear, FET command, DataFlash write, ROM entry,
+or firmware operation was sent. COM9 was closed after acknowledged SMBCLOSE.
+No user app settings or release firmware/binaries were modified by this test.
+Evidence: build/B31N1726-unseal-test.json; guarded one-shot probe:
+build/B31N1726-unseal-probe.py. The JSON inventory also embeds the full result.
+
+STATIC FILE ANALYSIS, COMPLETED 2026-11-26
+
+47 files inspected across the initial batch (23) and functionale batch (24).
+15 files contain strong static Unseal candidates: three distinct values.
+Zero keys have been verified by a successful live Unseal in this analysis.
+
+MOST RELEVANT RESULT: PREVIOUSLY CONNECTED BATTERIES
+The new C41N1906-1 and AC14B8K dumps directly match the stored identity strings
+of the two previously read physical batteries. They do not yet yield a working
+Unseal key or an independent lockout recovery procedure.
+
+functionale/asus c41n1906-1.eep
+  Stored identity: {'manufacturer': 'AS1GWDF3KC', 'device': 'FX50658', 'chemistry': 'OOI0'}
+  Prior physical read: controller 4556, firmware 0008.
+  Those controller/firmware values belong to the saved physical read; the
+  dump itself has not independently established its silicon ID or firmware.
+  Inferred dump date/serial: 2021-08-14 / 0x1B28.
+  Prior physical date/serial: 2020-09-18 / 0x0FC7.
+  Matching model/configuration identity; inferred serial/date differ.
+  No defensible Unseal/Full Access key extraction.
+  Prior report: build/C41N1906-1-default-unseal-attempt.json
+
+functionale/acer ac14b8k 15,2v.eep
+  Stored identity: {'manufacturer': 'LGC', 'device': 'AC14B8K', 'chemistry': 'LION'}
+  Prior physical read: controller 4555, firmware 0003.
+  Those controller/firmware values belong to the saved physical read; the
+  dump itself has not independently established its silicon ID or firmware.
+  Inferred dump date/serial: 2015-01-04 / 0xB362.
+  Prior physical date/serial: 2017-07-28 / 0x7B1C.
+  Matching model/configuration identity; inferred serial/date differ.
+  No defensible Unseal/Full Access key extraction.
+  Prior report: build/AC14B8K-controller-diagnostics.json
+
+Neither batch contains the L22D2PG2 identifier. The file functionale/lenovo
+2024.eep instead stores L16C2PB2. Other Lenovo identities include LNV-01AV406,
+LNV-00HW029, LNV-45N1125 and L12S4A02. None establishes the L22D2PG2 profile.
+
+NEW NON-DEFAULT ASUS CANDIDATE
+functionale/ASUS c21-x202.eep, offset 0x040D:
+  19 36 16 27 FF FF FF FF 17 12 26 73
+  01 23 45 67 89 AB CD EF FE DC BA 98 76 54 32 10
+The first four bytes occupy the same candidate slot as 36 72 04 14 in the
+A32-F52 dump, followed by a plausible Full Access default, legacy PF default
+and complete authentication default. Proposed classic Unseal words:
+0x1627 then 0x1936. Proposed Full Access words: 0xFFFF then 0xFFFF.
+The exact controller and successful security transition still require a live test.
+This candidate is not assigned to C41N1906-1 or AC14B8K.
+
+COMPLETE CANDIDATE INVENTORY
+All offsets below are zero-based offsets in the supplied file, not universal
+chip addresses. Word order is inferred by comparison with the TI default.
+Every listed key remains a static candidate rather than a hardware result.
+
+asus a41-x550e.eep
+  Unseal bytes at 0x0101: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+hp hs03 250 g4.eep
+  Unseal bytes at 0x0101: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+hp hs03.eep
+  Unseal bytes at 0x0101: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+hp RI04 4cell.eep
+  Unseal bytes at 0x0101: 28 4B 2C 22
+  Proposed words: 0x2C22 then 0x284B.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+HP VV09XL 11.vv.eep
+  Unseal bytes at 0x0101: 28 4B 2C 22
+  Proposed words: 0x2C22 then 0x284B.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+HP VV09XL.eep
+  Unseal bytes at 0x0101: 28 4B 2C 22
+  Proposed words: 0x2C22 then 0x284B.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+functionale/asus a32-f52.eep
+  Unseal bytes at 0x040D, 0x06CD: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0411: FF FF FF FF.
+
+functionale/asus a32-f82.eep
+  Unseal bytes at 0x0361, 0x06E1: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0365: FF FF FF FF.
+
+functionale/asus a41-x550e.eep
+  Unseal bytes at 0x0101: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+functionale/ASUS c21-x202.eep
+  Unseal bytes at 0x040D: 19 36 16 27
+  Proposed words: 0x1627 then 0x1936.
+  Full Access bytes at 0x0411: FF FF FF FF.
+
+functionale/asus c31n1306.eep
+  Unseal bytes at 0x0101: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+functionale/hp ......eep
+  Unseal bytes at 0x0101: 28 4B 2C 22
+  Proposed words: 0x2C22 then 0x284B.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+functionale/hp RI04.eep
+  Unseal bytes at 0x0101: 28 4B 2C 22
+  Proposed words: 0x2C22 then 0x284B.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+functionale/hp VI04041 14,8v.eep
+  Unseal bytes at 0x0101: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0105: FF FF FF FF.
+
+functionale/MSI.eep
+  Unseal bytes at 0x035F: 36 72 04 14
+  Proposed words: 0x0414 then 0x3672.
+  Full Access bytes at 0x0363: FF FF FF FF.
+
+CROSS-BATCH EVIDENCE
+The two A41-X550E dumps have different stored serials and 398 differing bytes,
+but an identical candidate key field. The additional RI04 has a different
+stored serial and the same HP candidate. Together the HP candidate now appears
+in five dumps (RI04 x2, VV09XL x2, and a stored CS03046XL).
+ASUS A32-F52 and A32-F82 each contain two copies of the same complete
+default/PF/authentication block. Both copies were recorded; activity is unknown.
+Both Apple A1618 dumps store bq20z451, have different serials and 230 differing
+bytes, but their 40-byte region at 0x0406 and following PF/authentication
+defaults are identical. This is a further research lead, not a recovered key.
+The initial Apple A2681 still has an independently verified 256-byte AES
+forward S-box at 0x1F00. It is public algorithm data, not a secret AES key.
+
+WHAT THE NEW TARGET DUMPS DO NOT ESTABLISH
+No checked known Unseal value was found in either target dump under the four
+tested byte/word arrangements. Random-looking data was not declared a key.
+C41N1906-1 has an FF run from 0x0E2A to 0x1F7F; AC14B8K from 0x0C88 to
+0x1F7F. These may be unused/erased areas or export padding; the file alone
+does not establish which. The isolated FF FF FF FF at 0x1FC0 in both files
+is adjacent to counter/checksum-like bytes and is not evidence of a Full Access key.
+The BQ40 reference manual documents a separate Security Keys command and raw
+DataFlash commands. It does not establish that these OEM dumps expose their
+security keys at a recoverable ordinary DataFlash address.
+Further progress for these models needs a verified security readout from a
+corresponding Full Access pack, or the matching firmware/security memory and
+its mapping. The .eep file does not record the SMBus exchange used by NLBA.
+
+PROVENANCE AND REUSE
+The user believes the initial batch was read with NLBA after unlocking. The new
+batch was supplied from a folder named functionale. Neither file names nor the
+folder establish a live security state. Unseal and changing the key are separate
+operations for documented TI controllers; a post-unlock dump is not inherently
+unusable. Whether servicing changed these particular keys has not been shown.
+A live test needs the actual controller and firmware, its proper security
+protocol, the associated candidate, and a verified Sealed-to-Unsealed transition.
+Clearing a protection lockout is a separate controller-specific recovery step.
+
+IDENTIFICATION CAUTIONS
+functionale/hp hstnn-pb6i 14,8v.eep and functionale/hp VI04041 14,8v.eep both store device name VI04041, but have different 8 KiB SANYO-style versus 2 KiB legacy BQ-style layouts. Only the latter yields a candidate key in this analysis.
+
+functionale/asus a32-f52.eep stores device name F82--22. File labels alone do not establish a controller or service protocol.
+
+The only isolated four-FF run in each target BQ40-like dump is at 0x1FC0 near counter/checksum-like data. It was not treated as a Full Access key.
+
+ALL FILES AND INTEGRITY
+
+acer al12a32.eep
+  8192 bytes; SHA-256 b8890c37e92724bbab0cba9fb8d8ef44807f6f5601d5adae06c10f28989252ca
+  8 KiB configuration dump, shared SANYO/Panasonic-style layout; exact controller unknown
+
+Acer AP18E8M.eep
+  8192 bytes; SHA-256 f35237fcff7a71d44238d631407fc42b6583b1db1cbe007959c47f2071605a73
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+
+acer as16a8k.eep
+  8192 bytes; SHA-256 9bec5e3462e40bc49326fba20276e6ec76d708a2d436d142c7f4e49c96d06d7c
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+
+apple a1618.eep
+  2048 bytes; SHA-256 d5ec69ded75e8a754bd02f103ad9e47d54e232c3e29e2e6e01b818c87b80e576
+  2 KiB, explicit device-name string bq20z451
+  ASCII 0x024B: 'bq20z451'
+
+apple a2681.eep
+  8192 bytes; SHA-256 b3ffd68e08cacad0b1d0a8f7ce807e4d0e65a8e1fca73333c38d38729b0c7fd4
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+  ASCII 0x009C: 'bq40z651'
+
+asus a41-x550e.eep
+  2048 bytes; SHA-256 43b6c63adff069ef29257e600b0f1b3a3ba236d8fc50c3c0cf2b95a3698fc6a4
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+asus b21n1329.eep
+  2048 bytes; SHA-256 ff0cb99de03173f61ca27f5270e83261e6de71f5f42c5954df811503d2eef639
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+asus b31n.eep
+  8192 bytes; SHA-256 17dce9f65115d84545d60a6b36ba7001d4dbe34d78f3448ba04a2801b226c985
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+  ASCII 0x0071: 'AS1GUCD3KB'
+
+asus b31n1726.eep
+  8192 bytes; SHA-256 bdc9ae22855198938518519916ff35a621c378f041b352c96589cc289d34e70d
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+  ASCII 0x0071: 'AS1GUCD3KB'
+
+asus c21n1347.eep
+  2048 bytes; SHA-256 bbb552ec26f6547c927d450d436593083663ddf76d15cab28710253ec1aa33c5
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+asus c31n1914.eep
+  2304 bytes; SHA-256 a33ceb3548e203854864377e10c4e7b121bbe86b2a1c8d82c96f055bb5f6d0ae
+  2304-byte dump with repeated records; exact controller and mapping unknown
+
+asuss B41N1711 4cell.eep
+  8192 bytes; SHA-256 5b1366bebd5188a5be0aa7b764b017c735cb45117ad062c400409e554e2124b1
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+
+dell 6MT4T 7.6v 7750MAh.eep
+  8192 bytes; SHA-256 373e5e83cec628a9806048d6d77e2993e165286507ceb8642ff118cf767f1c6f
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+
+dell t54fj.eep
+  2048 bytes; SHA-256 7b73b0981e8b70195dc1b0227e16e5a212702769df37200edd3f3e46b21d3c04
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+hp hs03 250 g4.eep
+  2048 bytes; SHA-256 74a21d5a96398e3631d8de12cb6c02ce4d1f6bdd7ab24262f32e4f7524f81f97
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+hp hs03.eep
+  2048 bytes; SHA-256 c37eb4aa802864b5e4ce4aa695d0239c6f5bd1b55c7cd3e9e3f4d969b6f12280
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+hp RI04 4cell.eep
+  2048 bytes; SHA-256 8ddeb10454ba2213aa2afb3763683fc4ecf8a6087918b689f75c967d1efcfe6d
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+HP VV09XL 11.vv.eep
+  2048 bytes; SHA-256 bb3b85831960f650c4f3c445c97e7a9e3d720d1971f23f8b5ed4645cc1c94c13
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+HP VV09XL.eep
+  2048 bytes; SHA-256 6bd6178bd837ccd2a06dab366a1404e2bd620aee8012d7cc08d27fdd01a7e655
+  2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown
+
+huawei HB4692J5ECW-31.eep
+  8192 bytes; SHA-256 f7c8966d717edd95f50d8aab8747759c4609b04339aef9896367e6150ca820bf
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+
+lenovo sb10.eep
+  8192 bytes; SHA-256 6fdb55c0c999aa6ff6930a44a1ffde6e754b726c6dfa65d6d404a3583fa414f3
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+  ASCII 0x0081: 'LNV-01AV406'
+
+lenovo.eep
+  8192 bytes; SHA-256 58c034fa05632dda9e5e0a4d1b9890d60caa5cd2fa002dea71b8d2e63b89ede1
+  8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone
+  ASCII 0x0081: 'LNV-00HW029'
+
+toshiba  PA5195u-1brs.eep
+  8192 bytes; SHA-256 6198ec81ce72d34e73f1028edfbb8d8bdce673f02ec9b645910be7b8556881bd
+  8 KiB configuration dump, shared SANYO/Panasonic-style layout; exact controller unknown
+
+functionale/45n1125_good.eep
+  8192 bytes; SHA-256 0d5d40f80ae3536165e20cc1a8c110f9ab9453953a66a557052d2ce9f43a379d
+  8 KiB SANYO-style configuration layout; exact controller unverified
+  ASCII 0x0801: 'LNV-45N1125'
+
+functionale/acer ac14b8k 15,2v.eep
+  8192 bytes; SHA-256 5245f6974d607298a4a162192a505dd84ea2b896eca5b7f97604fe0284aaf791
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+  ASCII 0x0081: 'AC14B8K'
+
+functionale/apple a1618.eep
+  2048 bytes; SHA-256 9cb1b8b8a2bece2bc7d18d2a8195374f879e66184d580cfd64b5e21e835762d7
+  2 KiB; explicit stored device-name string bq20z451
+  ASCII 0x024B: 'bq20z451'
+
+functionale/asus a32-f52.eep
+  2048 bytes; SHA-256 51b55c7d4fba09754e56b96baa905aa2a0f66d96b7962d530f4e7d5278ecb8b9
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/asus a32-f82.eep
+  2048 bytes; SHA-256 82bbbdf24e25637918b1b9278cd66ace5762fbedb068e218aad6808d137b4443
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/asus a41-x550e.eep
+  2048 bytes; SHA-256 467a8995e5d22d2e3128b77644d7684c522feb6c8c055c5365bf31c8f55b892c
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/ASUS c21-x202.eep
+  2048 bytes; SHA-256 4a71afa8b98f1419570f9ac6a0c95053e862f1623818e2ff11a84d692a3d40ae
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/asus c31n1306.eep
+  2048 bytes; SHA-256 88b343c732f0352edae7e670acd8ef46c26cf25e15a2008f25706bd1d17e4a95
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/asus c31n2019-1.eep
+  8192 bytes; SHA-256 9cccae6f721d2d6958895181cdb4b6ab1252d8a40cc0f74427f8c7df0af231eb
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+
+functionale/asus c41n1906-1.eep
+  8192 bytes; SHA-256 b6c1eabfb56963e28a140b0e7054fe0f9634d079f59e9c1df44d23f690178884
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+  ASCII 0x0071: 'AS1GWDF3KC'
+  ASCII 0x0086: 'FX50658'
+
+functionale/dell 71R31 11,1v.eep
+  2048 bytes; SHA-256 7d8c33c79f77df2a894a8a9fc4f09eebc1a3bba05f6fe16a6c8965175993548e
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/dell M5Y0X 11,1v.eep
+  2048 bytes; SHA-256 01bfad5b994053c3f3a6cb05c5982d1e60b59ef90fb489086f82de2d56c4dec2
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/DELL T54FJ 11,1v.eep
+  2048 bytes; SHA-256 26b9ca2a239b9436c5cfd4fa724ceb330313cd2eeb12c3f2ba1e0fa09545467a
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/dell VJXMC 14,8v.eep
+  2048 bytes; SHA-256 8fc5895903f6ffb8f55bb9fac6e807427c401ba6d427d6b71fcaf9994193a6df
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/hp ......eep
+  2048 bytes; SHA-256 21485ae4931c2487018bfa0bcba4b37fb0954aff2bd3a5a49b9de09dbffaa3e8
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+  ASCII 0x0224: 'CS03046XL           '
+
+functionale/hp AD03XL.eep
+  8192 bytes; SHA-256 25c1f79147962b12534cb110058c18a1602bb9a07ad4b828623fe52256fc5baa
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+  ASCII 0x0A73: 'BQISI'
+
+functionale/hp hstnn-pb6i 14,8v.eep
+  8192 bytes; SHA-256 5d2641d0c46503d35eec6aa49873b0f147ee669e3d257fcac87582e000ba4b89
+  8 KiB SANYO-style configuration layout; exact controller unverified
+  ASCII 0x0021: 'VI04041'
+
+functionale/hp ht03xl.eep
+  8192 bytes; SHA-256 b938f8dc11f61b02a2266c6841490054986c4774d2193f1173d63dbfa8b63566
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+
+functionale/hp RI04.eep
+  2048 bytes; SHA-256 f9a02a8eaad5b33907b66acc4ecc3ab0f6bd845826f2a823721a0b2de8a2eea1
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+
+functionale/hp RR03XL.eep
+  8192 bytes; SHA-256 90db70c30f90e8d0002c8dc59a8438d345ae4d08ac7c567ad89c527b742029d4
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+
+functionale/hp VI04041 14,8v.eep
+  2048 bytes; SHA-256 0acbafd52d7d07240183fccd717e9f9f1174ce50f60223bae795c97f2aec962d
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+  ASCII 0x0224: 'VI04041             '
+
+functionale/lenovo 2024.eep
+  8192 bytes; SHA-256 e80d2921ee3ef00f6cce8bc33a8b9eef529befc7163e564f5743905a32105cd3
+  8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified
+  ASCII 0x0081: 'L16C2PB2'
+
+functionale/lenovo l12s4a02.eep
+  8192 bytes; SHA-256 5560c09580d4d275a1db2b65e4e91b904927d499854f240726cfbec973ee0007
+  8 KiB SANYO-style configuration layout; exact controller unverified
+  ASCII 0x0801: 'L12S4A02'
+
+functionale/MSI.eep
+  2048 bytes; SHA-256 955e3ddd5e9028ad00291d81cc81d050a03aecd8149d4640738cf0ae86ab033b
+  2 KiB older BQ-style configuration; exact controller and firmware unverified
+  ASCII 0x00FC: 'BTY-L78'
+
+CHECKS ACTUALLY PERFORMED
+- All 47 complete files were read and hashed; all hashes are distinct.
+- Scanned known candidates under four byte/word arrangements and checked
+  surrounding Full Access/PF/authentication structure rather than isolated FF.
+- Recorded nine new candidate-bearing files and duplicated A32 block offsets.
+- Compared supplied target identities with two saved physical read reports.
+- Compared same-name and same-model cross-batch dumps and stored serials.
+- Retained the first-batch independently generated AES S-box verification and
+  the negative bounded 300-hypothesis SHA-1/HMAC check (not exhaustive search).
+- Re-read all 47 original files and verified SHA-256 remained unchanged.
+- During the 2026-11-26 static phase, no physical battery command, firmware
+  write, Unseal, reset, or PF clear was performed. The separate 2026-11-27
+  physical follow-up is recorded at the beginning of this report. No app code,
+  app settings, release binary or firmware was changed by either analysis.
+
+PRIMARY REFERENCES
+TI bq20zxx Quick-Start Guide SLUA421A, section 8.3 and Figures 22-28
+https://www.ti.com/lit/an/slua421a/slua421a.pdf
+Default unseal words 0414 / 3672 and Full Access FFFF / FFFF; security transitions.
+
+TI bq20z40/bq20z45 TRM SLUU313A, sections 2.8, B.14-B.20
+https://www.ti.com/lit/er/sluu313a/sluu313a.pdf
+Separate UnSeal, FullAccess, PF and authentication keys; byte-order handling depends on the command.
+
+TI bq40z50-R3 TRM SLUUBU5A, sections 12.5, 15.1.33, 15.1.83, Table 16-1
+https://www.ti.com/lit/ug/sluubu5a/sluubu5a.pdf
+Security Keys access is distinct from raw DataFlash access; DF range 4000-5FFF and standard identity fields at 4070/4085/409A.
+
+Machine-readable evidence: devtools/battery_eeprom_analysis.json

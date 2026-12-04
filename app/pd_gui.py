@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 from .gui_layout import label, panel, field, button
 from .ec import save_new
 from .pd_operations import PDWorker
+from .pd import PDConnection
 from .pd_models import MODELS, FLASH_CAPACITIES, valid_capacity
 
 
@@ -27,6 +28,9 @@ class PDPage(QScrollArea):
         self._address = None
         self._capacity = None
         self._read_uid = None
+        self._read_start = 0
+        self._read_profile = None
+        self._read_range = None
         self.pending_read = None
         self.saved_path = None
         self._context = None
@@ -184,13 +188,14 @@ class PDPage(QScrollArea):
     def reset_capacity(self):
         model = self.model.currentData()
         self._capacity = model.capacity if model is not None and not model.external_spi else None
+        self._read_range = None
         with QSignalBlocker(self.size):
             self.size.setCurrentIndex(-1)
             self.size.clearEditText()
-            if valid_capacity(self._capacity):
+            if model is not None and model.valid_capacity(self._capacity):
                 index = self.size.findData(self._capacity)
                 if index < 0:
-                    self.size.addItem(f"{self._capacity // 1024} KiB", self._capacity)
+                    self.size.addItem(self.size_text(self._capacity), self._capacity)
                     index = self.size.count() - 1
                 self.size.setCurrentIndex(index)
         self.memory_note.setVisible(model is not None)
@@ -202,15 +207,35 @@ class PDPage(QScrollArea):
             "determine its capacity from its marking or datasheet, and select Size."
             if model.external_spi else
             f"{model.name} stores firmware in internal flash. The memory size is set automatically for this model.")
+        if model.protocol == "ccg_hpi":
+            self.memory_note.setText(
+                f"{model.name} has {model.capacity // 1024} KiB of internal flash. Read saves the firmware region after "
+                "the bootloader. Write and Erase use HPI bootloader mode and preserve the bootloader. Controller-managed "
+                "metadata sequence counters may change. Power-cycle after programming to start the firmware.")
+            if model.capacity == 64 * 1024:
+                self.memory_note.setText(self.memory_note.text() +
+                    " Write and Erase require the separate-bootloader firmware layout; hybrid secondary-base layouts are not supported.")
+        elif model.protocol == "st_nvm":
+            self.memory_note.setText(
+                f"{model.name} stores {model.capacity} bytes of configuration in internal NVM. Read, Write and Erase access this "
+                "configuration, not executable firmware. Size is fixed. Power-cycle the controller after writing to load the settings.")
+
+    @staticmethod
+    def size_text(size):
+        return f"{size // 1024} KiB" if size >= 1024 and size % 1024 == 0 else f"{size} bytes"
 
     def show_identity(self):
         if self.identity is None:
             return
         self.identity_label.setText(f"PD controller · {self.model.currentText()}")
-        storage = "External SPI flash" if self.model.currentData().external_spi else "Internal flash"
-        memory = (f"{storage} {self._capacity // 1024:g} KiB" if self._capacity else
+        model = self.model.currentData()
+        storage = "External SPI flash" if model.external_spi else "Internal NVM" if model.protocol == "st_nvm" else "Internal flash"
+        memory = (f"{storage} {self.size_text(self._capacity)}" if self._capacity else
                   f"{storage} size required")
-        self.identity_details.setText(f"Firmware {self.identity.version_label} · {memory}")
+        version = f"Firmware {self.identity.version_label} · " if self.identity.version else ""
+        region = (f" · Firmware region 0x{self._read_range[0]:08X}-0x{sum(self._read_range) - 1:08X}"
+                  if model.protocol == "ccg_hpi" and self._read_range else "")
+        self.identity_details.setText(f"{version}{memory}{region}")
 
     def confirm_capacity(self, *_args):
         model = self.model.currentData()
@@ -242,7 +267,7 @@ class PDPage(QScrollArea):
         self.connect_button.setEnabled(idle and configured and not pending)
         for control in (self.read_button, self.write_button, self.erase_button):
             control.setEnabled(idle and configured and self.identity is not None
-                               and valid_capacity(self._capacity) and not pending)
+                               and model is not None and model.valid_capacity(self._capacity) and not pending)
         self.results.setVisible(pending or self.saved_path is not None)
         self.save_button.setVisible(pending)
         self.discard_button.setVisible(pending)
@@ -256,6 +281,10 @@ class PDPage(QScrollArea):
         self.hint.setText("Save the read or discard it to continue." if pending else
                           "Select the capacity of the external SPI flash on this board."
                           if self.identity is not None and self._capacity is None else
+                          "Ready to read, write or erase the firmware region; bootloader preserved."
+                          if self.identity and model and model.protocol == "ccg_hpi" else
+                          "Ready to read, write or erase the 40-byte configuration NVM."
+                          if self.identity and model and model.protocol == "st_nvm" else
                           "Ready to read, write or erase the selected flash range." if self.identity else
                           "Select the controller model, check the wiring, then connect to PD.")
 
@@ -267,6 +296,8 @@ class PDPage(QScrollArea):
             return
         launch_context, expected = self.context(), self.identity
         capacity, address = self._capacity, self._address
+        memory_range = self._read_range
+        model = self.model.currentData()
         image_path = None
         if action == "pd_write":
             image_path, _ = QFileDialog.getOpenFileName(self, "Select PD flash image", self.settings.value("pd/image_dir", ""), "Binary images (*.bin *.rom);;All files (*)")
@@ -277,25 +308,36 @@ class PDPage(QScrollArea):
             except OSError as exc:
                 QMessageBox.warning(self, "Cannot open image", str(exc))
                 return
-            if image_size != capacity:
-                QMessageBox.warning(self, "Image size", "Image size must match the selected flash capacity.")
+            sizes = (capacity, memory_range[1]) if model.protocol == "ccg_hpi" and memory_range else (capacity,)
+            if image_size not in sizes:
+                message = (f"CCG images must contain {memory_range[1]} firmware-region bytes or {capacity} full-flash bytes."
+                           if model.protocol == "ccg_hpi" and memory_range else
+                           "Image size must match the selected flash capacity.")
+                QMessageBox.warning(self, "Image size", message)
                 return
             self.settings.setValue("pd/image_dir", str(Path(image_path).parent))
         if action in ("pd_write", "pd_erase"):
             message = ("Erase the selected flash range, write the image and verify every byte?" if image_path else
                        "Erase the entire selected flash range and verify that it is blank?")
+            if model.protocol == "ccg_hpi":
+                message = ("Enter bootloader mode, clear the firmware region, program and verify the image? "
+                           "The bootloader is preserved. Controller-managed metadata sequence counters may change."
+                           if image_path else "Enter bootloader mode, invalidate firmware metadata, clear the firmware region "
+                           "and verify it? The bootloader is preserved. Controller-managed sequence counters may remain nonzero.")
             if QMessageBox.question(self, "Write PD flash" if image_path else "Erase PD flash", message) != QMessageBox.StandardButton.Yes:
                 return
         if (self.controller.busy or self.context() != launch_context or self.port.currentData() is None
                 or (action != "pd_connect" and (self.identity is None or self.identity != expected
-                    or self._capacity != capacity or self._address != address))):
+                    or self._capacity != capacity or self._address != address or self._read_range != memory_range))):
             self.status.setText("Interface changed or busy · connect again before continuing")
             return
         self._context = launch_context
+        self._read_start = self._read_range[0] if self._read_range else 0
+        self._read_profile = self.model.currentData()
         worker = PDWorker(action, self.port.currentData(), (self.sda.value(), self.scl.value()),
                           None if action == "pd_connect" else address,
                           0 if action == "pd_connect" else capacity,
-                          expected=expected, image_path=image_path)
+                          expected=expected, image_path=image_path, model=model, memory_range=memory_range)
         worker.phase.connect(self.set_phase)
         worker.transfer.connect(self.set_transfer)
         worker.status.connect(self.note)
@@ -328,7 +370,8 @@ class PDPage(QScrollArea):
         value = done * 100 // total if total else 0
         self.progress.setValue(value)
         self.percent.setText(f"{value}%")
-        self.transfer.setText(f"{done // 1024} / {total // 1024} KiB")
+        self.transfer.setText(f"{done} / {total} bytes" if total < 1024 else
+                              f"{done // 1024} / {total // 1024} KiB")
         self.update_timing()
 
     def update_timing(self):
@@ -345,15 +388,17 @@ class PDPage(QScrollArea):
         self.timer.stop()
         self._started = None
         current = self._context is None or self.context() == self._context
-        identity = result.identity if action == "pd_connect" else result[0] if action == "pd_read" else result
+        identity = result.identity if isinstance(result, PDConnection) else result[0] if action == "pd_read" else result
         previous_identity = self.identity
         self.identity = identity if current else None
         if self.identity:
-            if action == "pd_connect":
+            if isinstance(result, PDConnection):
                 self._address = result.address
                 if previous_identity is not None and previous_identity.fingerprint != identity.fingerprint:
                     self.reset_capacity()
-                self.note(f"I²C 0x{result.address:02X} · Device {identity.device_label} · UID {identity.uid.hex().upper()}")
+                self._read_range = (result.read_start, result.read_size) if result.read_size else None
+                uid = f" · UID {identity.uid.hex().upper()}" if identity.uid else ""
+                self.note(f"I²C 0x{result.address:02X} · Device {identity.device_label}{uid}")
             self.show_identity()
         self.progress.setRange(0, 100)
         self.progress.setValue(100)
@@ -361,11 +406,20 @@ class PDPage(QScrollArea):
         text = {"pd_connect": "PD controller connected" if current else "Interface changed · connect again",
                 "pd_read": "Read complete", "pd_write": "Write complete · full image verified",
                 "pd_erase": "Erase complete · blank contents verified"}[action]
+        if self.model.currentData() is not None and self.model.currentData().protocol == "ccg_hpi":
+            if action == "pd_write":
+                text = "Write complete · firmware region and controller metadata verified"
+            elif action == "pd_erase":
+                text = "Erase complete · firmware region cleared, metadata invalidated, bootloader preserved"
         self.status.setText(text)
         self.note(text)
         if action == "pd_read":
             self.pending_read = result[1]
             self._read_uid = identity.uid.hex()
+            self._read_start = result[2] if len(result) > 2 else 0
+            if len(result) > 2:
+                self._read_range = self._read_start, len(self.pending_read)
+                self.show_identity()
         self.update_controls()
         self.state_changed.emit()
         if action == "pd_read":
@@ -391,7 +445,9 @@ class PDPage(QScrollArea):
     def save_read(self):
         if self.pending_read is None:
             return
-        name = f"pd-flash-{len(self.pending_read)//1024}KiB-{datetime.now():%Y%m%d-%H%M%S}.bin"
+        length = len(self.pending_read)
+        size = f"{length // 1024}KiB" if length >= 1024 and length % 1024 == 0 else f"{length}B"
+        name = f"pd-{size}-{datetime.now():%Y%m%d-%H%M%S}.bin"
         directory = self.settings.value("pd/backup_dir", str(Path.home()))
         path, _ = QFileDialog.getSaveFileName(self, "Save PD flash", str(Path(directory) / name), "Binary image (*.bin)")
         if not path:
@@ -404,6 +460,12 @@ class PDPage(QScrollArea):
         metadata = {"format": "spark-pd-backup-1", "image": Path(path).name,
                     "size": len(self.pending_read), "sha256": digest,
                     "uid": self._read_uid or (self.identity.uid.hex() if self.identity else None)}
+        model = self._read_profile or self.model.currentData()
+        if model is not None:
+            metadata.update(model=model.name, protocol=model.protocol, flash_start=self._read_start,
+                            storage="external_spi" if model.external_spi else
+                            "configuration_nvm" if model.protocol == "st_nvm" else "internal_flash",
+                            includes_bootloader=False if model.protocol == "ccg_hpi" else None)
         try:
             with Path(path + ".pd.json").open("x", encoding="utf-8") as stream:
                 json.dump(metadata, stream, indent=2)

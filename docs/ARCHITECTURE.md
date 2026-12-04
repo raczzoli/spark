@@ -36,6 +36,18 @@ IT8xxx retains revision-based selection. Host and firmware ranges extend to
   in `app/ene.py`, using the same EC adapter and cleanup.
 - `app/ec.py`: ITE operations and compatibility paths for older Pico firmware.
 - `app/geometry.py`: common supported capacities and page geometry.
+- `app/npcx.py`, `app/npcx_models.py`: NPCX SWD profiles, detected flash capacity,
+  protection gates and full-image operations. `firmware/swd.c` implements SW-DP/
+  AHB-AP; `firmware/npcx.c` performs FIU transactions without loading target RAM.
+  `npcx_commands.c` shares the existing tagged serial interface. NPCX owns GPIOs
+  exclusively until RELEASE/ENDSESSION, error cleanup or idle expiry. See [NPCX](NPCX.md).
+- `app/mec.py`, `app/mec_models.py`: MEC1527/MEC1727 application profiles with
+  fixed 512 KiB integrated flash and host verification; other numeric profiles
+  remain only as research/firmware regression inputs. `firmware/mec.c` uses the same
+  ARM transport with QMSPI, separate MEC170x register bases, protection/SAF gates
+  and independently enforced region bounds. `mec_commands.c` joins the existing
+  router. Both SWD backends close only their own session, before shared GPIO
+  release. See [MEC](MEC.md).
 - `app/ene.py`: common ENE EDI flash engine; compatibility groups
   and selected ranges are in `app/ene_families.py`. Physical models, pinouts and
   identity restrictions are in `app/ene_models.py`. See [ENE](ENE.md).
@@ -44,6 +56,15 @@ IT8xxx retains revision-based selection. Host and firmware ranges extend to
   mailbox commands or the generic I2C transport without a silicon-ID allowlist.
 - `app/pd_operations.py`: PD workers using the shared operation controller;
   identity is checked again before each operation.
+- `app/pd_i2c.py`: plain 8/16-bit register transport, without TI length framing.
+- `app/pd_ccg.py`: CCG HPI firmware-region read/erase/write, controller-reported
+  bootloader boundary, bootloader entry and bounded device-event polling.
+  Metadata is invalidated before erase and committed after programming;
+  controller-managed sequence changes must match the documented increment.
+- `app/pd_ccg_image.py`: CY/IF metadata, bounds, overlapping-firmware detection,
+  checksum/CRC32 validation and region/full-file normalization.
+- `app/pd_st.py`: STUSB4500/4700/4710 five-sector customer NVM read, erase, program,
+  verification and relocking. Both backends use existing Pico I2C commands.
 - `app/pd_gui.py`, `app/pd_models.py`: PD workspace and model storage profiles.
   Model selection starts empty. External SPI capacity is selected manually;
   internal-capacity profiles provide a fixed, disabled Size field.

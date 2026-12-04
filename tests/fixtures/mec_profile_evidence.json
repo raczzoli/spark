@@ -1,0 +1,562 @@
+{
+  "sources": {
+    "Microchip.MEC15xx_DFP.1.5.204.atpack": {
+      "url": "https://packs.download.microchip.com/Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "sha256": "493a98ba02bc204258e8a8e2ee37cba269406146c36d9e2bf9bc159b5acdd514"
+    },
+    "Microchip.MEC17xx_DFP.1.10.253.atpack": {
+      "url": "https://packs.download.microchip.com/Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "sha256": "dba7804b4b56ac480adef75c65f430d5c03326e9ff66b5740992e03b7867b975"
+    }
+  },
+  "packages": [
+    {
+      "package": "MEC1501H_B0_SZ",
+      "model": "MEC1501",
+      "soc_masked": "00203400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1501H_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1501H_B0_TF",
+      "model": "MEC1501",
+      "soc_masked": "00203300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1501H_B0_TF.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1501H_B0_Z2",
+      "model": "MEC1501",
+      "soc_masked": "00203300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1501H_B0_Z2.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1503H_L1_3Y",
+      "model": "MEC1503",
+      "soc_masked": "00201400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1503H_L1_3Y.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1503H_L1_SZ",
+      "model": "MEC1503",
+      "soc_masked": "00201400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1503H_L1_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1507H_B0_SZ",
+      "model": "MEC1507",
+      "soc_masked": "00207400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1507H_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1507H_B0_TF",
+      "model": "MEC1507",
+      "soc_masked": "00207300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec150x/edc/MEC1507H_B0_TF.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1515H_D0_NB",
+      "model": "MEC1515",
+      "soc_masked": "00201500",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec1515/edc/MEC1515H_D0_NB.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1521H_B0_2MW",
+      "model": "MEC1521",
+      "soc_masked": "00233300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1521H_B0_2MW.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1521H_B0_SZ",
+      "model": "MEC1521",
+      "soc_masked": "00233400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1521H_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1521H_B0_TF",
+      "model": "MEC1521",
+      "soc_masked": "00233300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1521H_B0_TF.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1521H_B0_Z2",
+      "model": "MEC1521",
+      "soc_masked": "00233300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1521H_B0_Z2.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1523H_B0_SZ",
+      "model": "MEC1523",
+      "soc_masked": "0023B400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1523H_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1523H_L1_3Y",
+      "model": "MEC1523",
+      "soc_masked": "00231400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1523H_L1_3Y.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1523H_L1_SZ",
+      "model": "MEC1523",
+      "soc_masked": "00231400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1523H_L1_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1527H_B0_SZ",
+      "model": "MEC1527",
+      "soc_masked": "00237400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1527H_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1527H_B0_TF",
+      "model": "MEC1527",
+      "soc_masked": "00237300",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec152x/edc/MEC1527H_B0_TF.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1547K_D0_SZ",
+      "model": "MEC1547",
+      "soc_masked": "00255400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec154x/edc/MEC1547K_D0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1551K_B0_SZ",
+      "model": "MEC1551",
+      "soc_masked": "002A4400",
+      "source": "Microchip.MEC15xx_DFP.1.5.204.atpack",
+      "member": "mec155x/edc/MEC1551K_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1701H",
+      "model": "MEC1701",
+      "soc_masked": "002D0000",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec17/edc/MEC1701H.PIC",
+      "registers": {
+        "qmspi": 1073763328,
+        "wdt_control": 1073741828,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1701Q",
+      "model": "MEC1701",
+      "soc_masked": "002D0000",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec17/edc/MEC1701Q.PIC",
+      "registers": {
+        "qmspi": 1073763328,
+        "wdt_control": 1073741828,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1703K",
+      "model": "MEC1703",
+      "soc_masked": "002E0000",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec17/edc/MEC1703K.PIC",
+      "registers": {
+        "qmspi": 1073763328,
+        "wdt_control": 1073741828,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1703Q",
+      "model": "MEC1703",
+      "soc_masked": "002E0000",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec17/edc/MEC1703Q.PIC",
+      "registers": {
+        "qmspi": 1073763328,
+        "wdt_control": 1073741828,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1704Q",
+      "model": "MEC1704",
+      "soc_masked": "00330000",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec17/edc/MEC1704Q.PIC",
+      "registers": {
+        "qmspi": 1073763328,
+        "wdt_control": 1073741828,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1705Q",
+      "model": "MEC1705",
+      "soc_masked": "00320000",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec17/edc/MEC1705Q.PIC",
+      "registers": {
+        "qmspi": 1073763328,
+        "wdt_control": 1073741828,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1721N_B0_LJ",
+      "model": "MEC1721",
+      "soc_masked": "00222700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1721N_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1721N_B0_SZ",
+      "model": "MEC1721",
+      "soc_masked": "00222400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1721N_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1723N_B0_LJ",
+      "model": "MEC1723",
+      "soc_masked": "00223700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1723N_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1723N_B0_SZ",
+      "model": "MEC1723",
+      "soc_masked": "00223400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1723N_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1723N_F0_SZ",
+      "model": "MEC1723",
+      "soc_masked": "00224400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1723N_F0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1723N_P0_9Y",
+      "model": "MEC1723",
+      "soc_masked": "00226600",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1723N_P0_9Y.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1724N_B0_LJ",
+      "model": "MEC1724",
+      "soc_masked": "00229700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1724N_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1724N_B0_SZ",
+      "model": "MEC1724",
+      "soc_masked": "00229400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1724N_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1725N_B0_LJ",
+      "model": "MEC1725",
+      "soc_masked": "00225700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1725N_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1727N_B0_SZ",
+      "model": "MEC1727",
+      "soc_masked": "00227400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec172x/edc/MEC1727N_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1743Q_B0_SZ",
+      "model": "MEC1743",
+      "soc_masked": "00263400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec174x/edc/MEC1743Q_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1753Q_B0_LJ",
+      "model": "MEC1753",
+      "soc_masked": "00296700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175x/edc/MEC1753Q_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1753Q_B0_SZ",
+      "model": "MEC1753",
+      "soc_masked": "00293400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175x/edc/MEC1753Q_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1753B_B0_LJ",
+      "model": "MEC1753B",
+      "soc_masked": "002C6700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1753B_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1753B_B0_SZ",
+      "model": "MEC1753B",
+      "soc_masked": "002C3400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1753B_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1753B_L0P_LJ",
+      "model": "MEC1753B",
+      "soc_masked": "002C8700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1753B_L0P_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1753B_L0P_SZ",
+      "model": "MEC1753B",
+      "soc_masked": "002C8400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1753B_L0P_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1757B_B0_LJ",
+      "model": "MEC1757B",
+      "soc_masked": "002C7700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1757B_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1757B_B0_SZ",
+      "model": "MEC1757B",
+      "soc_masked": "002CA400",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1757B_B0_SZ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    },
+    {
+      "package": "MEC1759B_B0_LJ",
+      "model": "MEC1759B",
+      "soc_masked": "002CD700",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack",
+      "member": "mec175xB/edc/MEC1759B_B0_LJ.PIC",
+      "registers": {
+        "qmspi": 1074200576,
+        "wdt_control": 1073742852,
+        "sleep4": 1074266432
+      }
+    }
+  ],
+  "excluded_packages": [
+    {
+      "package": "MEC1757B_B0_9UW",
+      "soc_masked": "002CA900",
+      "reason": "SVD exposes IMSPI at 0x40220000, no QMSPI register interface",
+      "source": "Microchip.MEC17xx_DFP.1.10.253.atpack"
+    }
+  ]
+}

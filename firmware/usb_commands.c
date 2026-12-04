@@ -10,6 +10,9 @@
 #include "usb_output.h"
 #include "version.h"
 #include "smbus.h"
+#include "npcx.h"
+#include "mec.h"
+#include "swd.h"
 
 static void dispatch(char *cmd) {
     if (!strcmp(cmd,"HELLO")) { usb_puts("OK PICO_ITE_EC_PROGRAMMER 2"); return; }
@@ -20,6 +23,12 @@ static void dispatch(char *cmd) {
         return;
     }
     if (!strncmp(cmd,"SYNC ",5)) { usb_printf("SYNC %s\n", cmd+5); return; }
+    if (mec_active() && strncmp(cmd,"MEC",3) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
+        usb_puts("ERR MEC_ACTIVE"); return;
+    }
+    if (npcx_active() && strncmp(cmd,"NPCX",4) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
+        usb_puts("ERR NPCX_ACTIVE"); return;
+    }
     if (smb_command(cmd)) return;
     if (smb_active() && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
         usb_puts("ERR SMB_ACTIVE");return;
@@ -46,6 +55,8 @@ void usb_command(char *cmd) {
      * this budget; WAVEPOWER has its own 40-second reset window. */
     unsigned budget = ec_command_budget(cmd);
     bus_set_deadline(budget);
+    swd_set_deadline(budget);
     dispatch(cmd);
     bus_set_deadline(0);
+    swd_set_deadline(0);
 }

@@ -12,7 +12,7 @@ class ModelCatalogTests(unittest.TestCase):
             self.assertEqual(dict(model.pins), {2:60, 3:61, 4:62, 5:59})
 
     def test_catalog_and_capabilities(self):
-        self.assertEqual(list(FAMILIES_BY_MANUFACTURER), ["ITE", "ENE"])
+        self.assertEqual(list(FAMILIES_BY_MANUFACTURER), ["ITE", "ENE", "Microchip", "Nuvoton"])
         self.assertEqual([f.name for f in FAMILIES], ["IT51xx", "IT55xx", "IT8xxx"])
         self.assertEqual([f.read_protocol for f in FAMILIES], [True, True, True])
         ene = FAMILIES_BY_MANUFACTURER["ENE"]

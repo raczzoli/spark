@@ -4,6 +4,8 @@
 """EC connection and recovery, independent of Qt widgets."""
 import time
 from .transport import TransportError
+from .npcx import NpcxEC
+from .mec import MecEC
 
 
 def validate_ite_pins(sda, scl):
@@ -20,6 +22,8 @@ class DeviceSession:
         self.status, self.power_cycle_needed = status, power_cycle_needed
         self.bus = self.ec = None
         self.ene = getattr(profile, "transport", "ite") == "ene_edi"
+        self.mec = getattr(profile, "transport", "ite") == "mec_swd"
+        self.npcx = getattr(profile, "transport", "ite") == "npcx_swd"
 
     @staticmethod
     def unavailable(exc):
@@ -29,7 +33,11 @@ class DeviceSession:
         self.bus = self.bus_factory(self.port, timeout=5)
         if hasattr(self.bus, "capabilities"):
             self.bus.capabilities()
-        if self.ene:
+        if self.mec:
+            self.ec = MecEC(self.bus, family=self.profile.name, pins=self.pins, selection=self.profile.mec_selection)
+        elif self.npcx:
+            self.ec = NpcxEC(self.bus, family=self.profile.name, pins=self.pins)
+        elif self.ene:
             self.ec = self.ene_factory(self.bus, family=self.profile.name)
         else:
             validate_ite_pins(*self.pins)
@@ -52,7 +60,7 @@ class DeviceSession:
         # debug entry; an application version alone does not identify the UF2.
         if action == "connect" and hasattr(self.bus, "firmware_info"):
             self.status(self.bus.firmware_info())
-        if self.ene or not self.profile.read_protocol:
+        if self.ene or self.npcx or self.mec or not self.profile.read_protocol:
             return self.ec.enter_and_identify()
         try:
             identity = self.ec.identify()
@@ -101,6 +109,9 @@ class DeviceSession:
         return identity
 
     def prepare_destructive(self):
+        if self.mec or self.npcx:
+            self.ec.prepare_destructive()
+            return
         if self.ene or not hasattr(self.bus, "capabilities"):
             return
         caps = self.bus.capabilities()

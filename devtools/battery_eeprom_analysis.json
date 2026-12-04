@@ -1,0 +1,4239 @@
+{
+  "analysis_date": "2026-11-26",
+  "scope": "Static analysis of 47 .eep files on 2026-11-26, followed by an explicitly authorized, bounded physical Unseal compatibility test on one B31N1726 on 2026-11-27.",
+  "provenance": {
+    "exporter": "User believes NLBA; not confirmed",
+    "stage": "User understands dumps were saved after unlocking; not confirmed",
+    "original_oem_keys": "Not established; no pre-unlock reference, operation log, or exporter specification was provided."
+  },
+  "summary": {
+    "files": 47,
+    "size_distribution": {
+      "8192": 22,
+      "2048": 24,
+      "2304": 1
+    },
+    "total_bytes": 231680,
+    "unique_file_hashes": 47,
+    "strong_static_unseal_candidate_files": 15,
+    "distinct_candidate_values": 3,
+    "candidate_file_counts": {
+      "0x36720414": 9,
+      "0x284B2C22": 5,
+      "0x19361627": 1
+    },
+    "new_batch_files": 24,
+    "new_batch_candidate_files": 9,
+    "files_without_a_recovered_unseal_key": 32,
+    "live_verified_keys": 0,
+    "original_file_integrity_verified": true,
+    "physical_tested_packs": 1,
+    "physical_candidate_pairs_attempted": 3,
+    "physical_unseal_successes": 0
+  },
+  "sources": [
+    {
+      "title": "TI bq20zxx Quick-Start Guide SLUA421A, section 8.3 and Figures 22-28",
+      "url": "https://www.ti.com/lit/an/slua421a/slua421a.pdf",
+      "supports": "Default unseal words 0414 / 3672 and Full Access FFFF / FFFF; security transitions."
+    },
+    {
+      "title": "TI bq20z40/bq20z45 TRM SLUU313A, sections 2.8, B.14-B.20",
+      "url": "https://www.ti.com/lit/er/sluu313a/sluu313a.pdf",
+      "supports": "Separate UnSeal, FullAccess, PF and authentication keys; byte-order handling depends on the command."
+    },
+    {
+      "title": "TI bq40z50-R3 TRM SLUUBU5A, sections 12.5, 15.1.33, 15.1.83, Table 16-1",
+      "url": "https://www.ti.com/lit/ug/sluubu5a/sluubu5a.pdf",
+      "supports": "Security Keys access is distinct from raw DataFlash access; DF range 4000-5FFF and standard identity fields at 4070/4085/409A."
+    }
+  ],
+  "unseal_candidates": [
+    {
+      "file": "asus a41-x550e.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+      "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+    },
+    {
+      "file": "hp hs03 250 g4.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+      "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+    },
+    {
+      "file": "hp hs03.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+      "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+    },
+    {
+      "file": "hp RI04 4cell.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "28 4B 2C 22",
+      "inferred_u32_big_endian": "0x284B2C22",
+      "proposed_classic_unseal_words": [
+        "0x2C22",
+        "0x284B"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+      "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+    },
+    {
+      "file": "HP VV09XL 11.vv.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "28 4B 2C 22",
+      "inferred_u32_big_endian": "0x284B2C22",
+      "proposed_classic_unseal_words": [
+        "0x2C22",
+        "0x284B"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+      "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+    },
+    {
+      "file": "HP VV09XL.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "28 4B 2C 22",
+      "inferred_u32_big_endian": "0x284B2C22",
+      "proposed_classic_unseal_words": [
+        "0x2C22",
+        "0x284B"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+      "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+    },
+    {
+      "file": "functionale/asus a32-f52.eep",
+      "file_offset": "0x040D",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0411",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x040D",
+        "0x06CD"
+      ],
+      "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+      "pf_auth_anchor_offsets": [
+        "0x0415",
+        "0x06D5"
+      ]
+    },
+    {
+      "file": "functionale/asus a32-f82.eep",
+      "file_offset": "0x0361",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0365",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x0361",
+        "0x06E1"
+      ],
+      "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+      "pf_auth_anchor_offsets": [
+        "0x0369",
+        "0x06E9"
+      ]
+    },
+    {
+      "file": "functionale/asus a41-x550e.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x0101"
+      ],
+      "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+    },
+    {
+      "file": "functionale/ASUS c21-x202.eep",
+      "file_offset": "0x040D",
+      "raw_unseal_hex": "19 36 16 27",
+      "inferred_u32_big_endian": "0x19361627",
+      "proposed_classic_unseal_words": [
+        "0x1627",
+        "0x1936"
+      ],
+      "full_access_file_offset": "0x0411",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x040D"
+      ],
+      "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+      "pf_auth_anchor_offsets": [
+        "0x0415"
+      ]
+    },
+    {
+      "file": "functionale/asus c31n1306.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x0101"
+      ],
+      "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+    },
+    {
+      "file": "functionale/hp ......eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "28 4B 2C 22",
+      "inferred_u32_big_endian": "0x284B2C22",
+      "proposed_classic_unseal_words": [
+        "0x2C22",
+        "0x284B"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x0101"
+      ],
+      "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+    },
+    {
+      "file": "functionale/hp RI04.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "28 4B 2C 22",
+      "inferred_u32_big_endian": "0x284B2C22",
+      "proposed_classic_unseal_words": [
+        "0x2C22",
+        "0x284B"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x0101"
+      ],
+      "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+    },
+    {
+      "file": "functionale/hp VI04041 14,8v.eep",
+      "file_offset": "0x0101",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0105",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x0101"
+      ],
+      "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+    },
+    {
+      "file": "functionale/MSI.eep",
+      "file_offset": "0x035F",
+      "raw_unseal_hex": "36 72 04 14",
+      "inferred_u32_big_endian": "0x36720414",
+      "proposed_classic_unseal_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "full_access_file_offset": "0x0363",
+      "raw_full_access_hex": "FF FF FF FF",
+      "proposed_classic_full_access_words": [
+        "0xFFFF",
+        "0xFFFF"
+      ],
+      "all_matching_field_offsets": [
+        "0x035F"
+      ],
+      "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+      "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+      "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+      "pf_auth_anchor_offsets": [
+        "0x0367"
+      ]
+    }
+  ],
+  "apple_regions": [
+    {
+      "file": "apple a1618.eep",
+      "device_name": "bq20z451",
+      "pf_anchor_offset": "0x042E",
+      "pf_anchor_hex": "17 12 26 73",
+      "authentication_anchor_offset": "0x0432",
+      "authentication_anchor_hex": "01 23 45 67 89 AB CD EF FE DC BA 98 76 54 32 10",
+      "preceding_40_bytes_offset": "0x0406",
+      "preceding_40_bytes_hex": "66 AF D2 EB B9 27 D7 03 8E C9 E5 EC F5 9B 88 4C 15 7E 7C F9 7A 83 AA 07 2F 5D 8F AC 5E 48 9E CC ED 93 45 E9 B6 A9 75 B1",
+      "interpretation": "Potential security-related area anchored by two recognizable defaults. The boundaries and role of the preceding bytes have not been established; they are not reported as an Unseal key, Full Access key, SHA digest, or AES key."
+    },
+    {
+      "file": "apple a2681.eep",
+      "device_name": "bq40z651",
+      "pf_anchor_offset": "0x0AB7",
+      "pf_anchor_hex": "17 12 26 73",
+      "authentication_anchor_offset": "0x0ABB",
+      "authentication_anchor_hex": "01 23 45 67 89 AB CD EF FE DC BA 98 76 54 32 10",
+      "preceding_40_bytes_offset": "0x0A8F",
+      "preceding_40_bytes_hex": "75 CE 35 27 40 A0 6C E8 1F EF 73 E6 BA 1D B9 E9 CB 25 63 62 8E 16 B9 CD AE CC CA 2C 67 21 D9 F2 33 5A 3C 58 15 A5 85 91",
+      "interpretation": "Potential security-related area anchored by two recognizable defaults. The boundaries and role of the preceding bytes have not been established; they are not reported as an Unseal key, Full Access key, SHA digest, or AES key."
+    }
+  ],
+  "pair_comparisons": [
+    {
+      "left": "asus b31n.eep",
+      "right": "asus b31n1726.eep",
+      "different_bytes": 275,
+      "same_percent_all_bytes": 96.64,
+      "same_percent_excluding_shared_ff": 91.42,
+      "note": "Similarity includes shared layout/constants. No pair is established as the same physical pack before/after unlock."
+    },
+    {
+      "left": "hp hs03.eep",
+      "right": "hp hs03 250 g4.eep",
+      "different_bytes": 279,
+      "same_percent_all_bytes": 86.38,
+      "same_percent_excluding_shared_ff": 82.83,
+      "note": "Similarity includes shared layout/constants. No pair is established as the same physical pack before/after unlock."
+    },
+    {
+      "left": "HP VV09XL.eep",
+      "right": "HP VV09XL 11.vv.eep",
+      "different_bytes": 222,
+      "same_percent_all_bytes": 89.16,
+      "same_percent_excluding_shared_ff": 86.46,
+      "note": "Similarity includes shared layout/constants. No pair is established as the same physical pack before/after unlock."
+    },
+    {
+      "left": "acer al12a32.eep",
+      "right": "toshiba  PA5195u-1brs.eep",
+      "different_bytes": 619,
+      "same_percent_all_bytes": 92.44,
+      "same_percent_excluding_shared_ff": 49.35,
+      "note": "Similarity includes shared layout/constants. No pair is established as the same physical pack before/after unlock."
+    }
+  ],
+  "bounded_hash_check": {
+    "hypotheses_evaluated": 300,
+    "matches": 0,
+    "scope": "SHA-1, double SHA-1 and HMAC-SHA1 variants of known default/HP candidate inputs against selected 20-byte windows. This was not an exhaustive key search and does not identify a cryptographic protocol."
+  },
+  "files": [
+    {
+      "file": "acer al12a32.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\acer al12a32.eep",
+      "size": 8192,
+      "sha256": "b8890c37e92724bbab0cba9fb8d8ef44807f6f5601d5adae06c10f28989252ca",
+      "zero_bytes": 170,
+      "ff_bytes": 7089,
+      "entropy_bits_per_byte": 1.4394,
+      "layout_inference": "8 KiB configuration dump, shared SANYO/Panasonic-style layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0011",
+          "value": "SANYO     "
+        },
+        {
+          "offset": "0x0021",
+          "value": "AL12A32"
+        },
+        {
+          "offset": "0x002B",
+          "value": "     "
+        },
+        {
+          "offset": "0x0031",
+          "value": "0              "
+        },
+        {
+          "offset": "0x0041",
+          "value": "LION "
+        },
+        {
+          "offset": "0x0051",
+          "value": "SANYO                          "
+        },
+        {
+          "offset": "0x0119",
+          "value": "<P<UU"
+        },
+        {
+          "offset": "0x0173",
+          "value": "ZPb]xF("
+        },
+        {
+          "offset": "0x0290",
+          "value": "7*-6A"
+        },
+        {
+          "offset": "0x0298",
+          "value": "7*-6("
+        },
+        {
+          "offset": "0x02F7",
+          "value": "2UPFFxi(P"
+        },
+        {
+          "offset": "0x03D1",
+          "value": "TOSHIBA123     "
+        },
+        {
+          "offset": "0x0AD0",
+          "value": "k/n/m/m/"
+        },
+        {
+          "offset": "0x0B10",
+          "value": "k/n/m/m/"
+        },
+        {
+          "offset": "0x0B51",
+          "value": "KT00403012D472B8F1BES1"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "acer al12a32.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "Acer AP18E8M.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\Acer AP18E8M.eep",
+      "size": 8192,
+      "sha256": "f35237fcff7a71d44238d631407fc42b6583b1db1cbe007959c47f2071605a73",
+      "zero_bytes": 1142,
+      "ff_bytes": 5133,
+      "entropy_bits_per_byte": 2.9514,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " abcdefghijklmnopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x0071",
+          "value": "LGC KT0040G013"
+        },
+        {
+          "offset": "0x0086",
+          "value": "AP18E8M"
+        },
+        {
+          "offset": "0x04F5",
+          "value": "@@4 4"
+        },
+        {
+          "offset": "0x0B41",
+          "value": "K!J#J"
+        },
+        {
+          "offset": "0x0B73",
+          "value": "N;J=J"
+        },
+        {
+          "offset": "0x0BE0",
+          "value": "wN2J4J"
+        },
+        {
+          "offset": "0x0BEB",
+          "value": "C)J+J"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "Acer AP18E8M.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "acer as16a8k.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\acer as16a8k.eep",
+      "size": 8192,
+      "sha256": "9bec5e3462e40bc49326fba20276e6ec76d708a2d436d142c7f4e49c96d06d7c",
+      "zero_bytes": 874,
+      "ff_bytes": 5371,
+      "entropy_bits_per_byte": 2.8924,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0006",
+          "value": "EB??/"
+        },
+        {
+          "offset": "0x0040",
+          "value": " abcdefghijklmnopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x0086",
+          "value": "AS16A8K"
+        },
+        {
+          "offset": "0x0A81",
+          "value": "AtIvI"
+        },
+        {
+          "offset": "0x0A8B",
+          "value": "AkImI"
+        },
+        {
+          "offset": "0x0B2B",
+          "value": "C|I~I"
+        },
+        {
+          "offset": "0x0B35",
+          "value": "CeIfI"
+        },
+        {
+          "offset": "0x0B49",
+          "value": "C`IbI"
+        },
+        {
+          "offset": "0x0CBB",
+          "value": "@7I9I"
+        },
+        {
+          "offset": "0x0CE3",
+          "value": "@=I?I"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "acer as16a8k.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "apple a1618.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\apple a1618.eep",
+      "size": 2048,
+      "sha256": "d5ec69ded75e8a754bd02f103ad9e47d54e232c3e29e2e6e01b818c87b80e576",
+      "zero_bytes": 449,
+      "ff_bytes": 475,
+      "entropy_bits_per_byte": 5.3807,
+      "layout_inference": "2 KiB, explicit device-name string bq20z451",
+      "explicit_bq_strings": [
+        {
+          "offset": "0x024B",
+          "value": "bq20z451"
+        }
+      ],
+      "ascii_strings": [
+        {
+          "offset": "0x023F",
+          "value": "SMPas Inst."
+        },
+        {
+          "offset": "0x024B",
+          "value": "bq20z451"
+        },
+        {
+          "offset": "0x0269",
+          "value": "0123456789ABCDEF0123456789ABCDE"
+        },
+        {
+          "offset": "0x0289",
+          "value": "D869246N264FWLKFV"
+        }
+      ],
+      "pattern_hits": {
+        "legacy PF default anchor": [
+          "0x042E"
+        ],
+        "binary default authentication key": [
+          "0x0432"
+        ]
+      },
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "apple_security_region": {
+        "file": "apple a1618.eep",
+        "device_name": "bq20z451",
+        "pf_anchor_offset": "0x042E",
+        "pf_anchor_hex": "17 12 26 73",
+        "authentication_anchor_offset": "0x0432",
+        "authentication_anchor_hex": "01 23 45 67 89 AB CD EF FE DC BA 98 76 54 32 10",
+        "preceding_40_bytes_offset": "0x0406",
+        "preceding_40_bytes_hex": "66 AF D2 EB B9 27 D7 03 8E C9 E5 EC F5 9B 88 4C 15 7E 7C F9 7A 83 AA 07 2F 5D 8F AC 5E 48 9E CC ED 93 45 E9 B6 A9 75 B1",
+        "interpretation": "Potential security-related area anchored by two recognizable defaults. The boundaries and role of the preceding bytes have not been established; they are not reported as an Unseal key, Full Access key, SHA digest, or AES key."
+      },
+      "current_pack_identity_hits": [],
+      "relative_path": "apple a1618.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "apple a2681.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\apple a2681.eep",
+      "size": 8192,
+      "sha256": "b3ffd68e08cacad0b1d0a8f7ce807e4d0e65a8e1fca73333c38d38729b0c7fd4",
+      "zero_bytes": 1570,
+      "ff_bytes": 4116,
+      "entropy_bits_per_byte": 3.6742,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [
+        {
+          "offset": "0x009C",
+          "value": "bq40z651"
+        }
+      ],
+      "ascii_strings": [
+        {
+          "offset": "0x001A",
+          "value": "F8Y22610C0U09PFAB2264CALSFDYNN"
+        },
+        {
+          "offset": "0x0044",
+          "value": "F8Y2281044Z10X2AR"
+        },
+        {
+          "offset": "0x009C",
+          "value": "bq40z651"
+        },
+        {
+          "offset": "0x0A61",
+          "value": "AD(#-"
+        },
+        {
+          "offset": "0x0E10",
+          "value": "\"K$K'"
+        },
+        {
+          "offset": "0x0E24",
+          "value": "yK{K("
+        },
+        {
+          "offset": "0x0E38",
+          "value": "tKvK)"
+        },
+        {
+          "offset": "0x0E60",
+          "value": "SKUK+"
+        },
+        {
+          "offset": "0x0E6A",
+          "value": "YK[K,"
+        },
+        {
+          "offset": "0x0E74",
+          "value": "\\K^K-"
+        },
+        {
+          "offset": "0x0E7E",
+          "value": "bKdK."
+        },
+        {
+          "offset": "0x0F00",
+          "value": "'K)K7"
+        },
+        {
+          "offset": "0x0F14",
+          "value": "VKXK8"
+        },
+        {
+          "offset": "0x0F1E",
+          "value": "YK[K9"
+        },
+        {
+          "offset": "0x0F28",
+          "value": "_KaK:"
+        },
+        {
+          "offset": "0x0F32",
+          "value": "bKdK;"
+        },
+        {
+          "offset": "0x0FF0",
+          "value": "IKKKD"
+        },
+        {
+          "offset": "0x1004",
+          "value": "NKPKE"
+        },
+        {
+          "offset": "0x1018",
+          "value": ",K.KF"
+        }
+      ],
+      "pattern_hits": {
+        "legacy PF default anchor": [
+          "0x0AB7"
+        ],
+        "binary default authentication key": [
+          "0x0ABB"
+        ]
+      },
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "aes_sbox_matches": [
+        {
+          "offset": "0x1F00",
+          "bytes": 256,
+          "verification": "All 256 bytes matched an independently generated AES forward S-box. The table is public algorithm data, not a secret key."
+        }
+      ],
+      "apple_security_region": {
+        "file": "apple a2681.eep",
+        "device_name": "bq40z651",
+        "pf_anchor_offset": "0x0AB7",
+        "pf_anchor_hex": "17 12 26 73",
+        "authentication_anchor_offset": "0x0ABB",
+        "authentication_anchor_hex": "01 23 45 67 89 AB CD EF FE DC BA 98 76 54 32 10",
+        "preceding_40_bytes_offset": "0x0A8F",
+        "preceding_40_bytes_hex": "75 CE 35 27 40 A0 6C E8 1F EF 73 E6 BA 1D B9 E9 CB 25 63 62 8E 16 B9 CD AE CC CA 2C 67 21 D9 F2 33 5A 3C 58 15 A5 85 91",
+        "interpretation": "Potential security-related area anchored by two recognizable defaults. The boundaries and role of the preceding bytes have not been established; they are not reported as an Unseal key, Full Access key, SHA digest, or AES key."
+      },
+      "current_pack_identity_hits": [],
+      "relative_path": "apple a2681.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asus a41-x550e.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asus a41-x550e.eep",
+      "size": 2048,
+      "sha256": "43b6c63adff069ef29257e600b0f1b3a3ba236d8fc50c3c0cf2b95a3698fc6a4",
+      "zero_bytes": 421,
+      "ff_bytes": 480,
+      "entropy_bits_per_byte": 5.291,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0000",
+          "value": "PBP_P"
+        },
+        {
+          "offset": "0x01D0",
+          "value": "0B110-00220300MA1A1A504A6L35W345"
+        },
+        {
+          "offset": "0x020F",
+          "value": "AS19IYC3iCruments   "
+        },
+        {
+          "offset": "0x0224",
+          "value": "X550E26             "
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "asus a41-x550e.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+          "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asus a41-x550e.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asus b21n1329.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asus b21n1329.eep",
+      "size": 2048,
+      "sha256": "ff0cb99de03173f61ca27f5270e83261e6de71f5f42c5954df811503d2eef639",
+      "zero_bytes": 668,
+      "ff_bytes": 348,
+      "entropy_bits_per_byte": 4.9836,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0281",
+          "value": "0B200-00840100MA1A1B449APP00LXW5"
+        },
+        {
+          "offset": "0x02C0",
+          "value": "AS19IGC3iAruments   "
+        },
+        {
+          "offset": "0x02D5",
+          "value": "X453-42             "
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asus b21n1329.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asus b31n.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asus b31n.eep",
+      "size": 8192,
+      "sha256": "17dce9f65115d84545d60a6b36ba7001d4dbe34d78f3448ba04a2801b226c985",
+      "zero_bytes": 1225,
+      "ff_bytes": 4989,
+      "entropy_bits_per_byte": 3.029,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "0B200-03270200MA300A104AJ8R"
+        },
+        {
+          "offset": "0x0071",
+          "value": "AS1GUCD3KB"
+        },
+        {
+          "offset": "0x0086",
+          "value": "FX50442"
+        },
+        {
+          "offset": "0x0A6C",
+          "value": " $(,048<@DHLP"
+        },
+        {
+          "offset": "0x0AC1",
+          "value": "(#0*D/"
+        },
+        {
+          "offset": "0x0AD2",
+          "value": "2PF`T"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asus b31n.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asus b31n1726.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asus b31n1726.eep",
+      "size": 8192,
+      "sha256": "bdc9ae22855198938518519916ff35a621c378f041b352c96589cc289d34e70d",
+      "zero_bytes": 1223,
+      "ff_bytes": 4990,
+      "entropy_bits_per_byte": 3.0339,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "0B200-03270000MA300A949A0UL"
+        },
+        {
+          "offset": "0x0071",
+          "value": "AS1GUCD3KB"
+        },
+        {
+          "offset": "0x0086",
+          "value": "FX50442"
+        },
+        {
+          "offset": "0x0A6C",
+          "value": " $(,048<@DHLP"
+        },
+        {
+          "offset": "0x0AC1",
+          "value": "(#0*D/"
+        },
+        {
+          "offset": "0x0AD2",
+          "value": "2PF`T"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asus b31n1726.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asus c21n1347.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asus c21n1347.eep",
+      "size": 2048,
+      "sha256": "bbb552ec26f6547c927d450d436593083663ddf76d15cab28710253ec1aa33c5",
+      "zero_bytes": 622,
+      "ff_bytes": 347,
+      "entropy_bits_per_byte": 5.1631,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0281",
+          "value": "0B200-01200300M00A1C4360CC212345"
+        },
+        {
+          "offset": "0x02C0",
+          "value": "AS19JEE3iAruments   "
+        },
+        {
+          "offset": "0x02D5",
+          "value": "X555-50             "
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asus c21n1347.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asus c31n1914.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asus c31n1914.eep",
+      "size": 2304,
+      "sha256": "a33ceb3548e203854864377e10c4e7b121bbe86b2a1c8d82c96f055bb5f6d0ae",
+      "zero_bytes": 217,
+      "ff_bytes": 1448,
+      "entropy_bits_per_byte": 2.8228,
+      "layout_inference": "2304-byte dump with repeated records; exact controller and mapping unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x043E",
+          "value": "0B200-03730000M04202O4"
+        },
+        {
+          "offset": "0x04CE",
+          "value": "0B200-03730000M04202O4"
+        },
+        {
+          "offset": "0x055E",
+          "value": "0B200-03730000M04202O4"
+        },
+        {
+          "offset": "0x05EE",
+          "value": "0B200-03730000M04202O4"
+        },
+        {
+          "offset": "0x067E",
+          "value": "0B200-03730000M04202O4"
+        },
+        {
+          "offset": "0x070E",
+          "value": "0B200-03730000M04202O4"
+        },
+        {
+          "offset": "0x079E",
+          "value": "0B200-03730000M04202O4"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "repeated_record_string_offsets": [
+        "0x043E",
+        "0x04CE",
+        "0x055E",
+        "0x05EE",
+        "0x067E",
+        "0x070E",
+        "0x079E"
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asus c31n1914.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "asuss B41N1711 4cell.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\asuss B41N1711 4cell.eep",
+      "size": 8192,
+      "sha256": "5b1366bebd5188a5be0aa7b764b017c735cb45117ad062c400409e554e2124b1",
+      "zero_bytes": 1194,
+      "ff_bytes": 5052,
+      "entropy_bits_per_byte": 2.9866,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "0B200-02730200MB2B2C75003EF"
+        },
+        {
+          "offset": "0x0071",
+          "value": "AS1EXXd3JC"
+        },
+        {
+          "offset": "0x0086",
+          "value": "GL50342"
+        },
+        {
+          "offset": "0x07AF",
+          "value": "F\"SyH7I>HJQ"
+        },
+        {
+          "offset": "0x07BD",
+          "value": "M}Dr3"
+        },
+        {
+          "offset": "0x0A6C",
+          "value": " $(,048<@DHLP"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "asuss B41N1711 4cell.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "dell 6MT4T 7.6v 7750MAh.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\dell 6MT4T 7.6v 7750MAh.eep",
+      "size": 8192,
+      "sha256": "373e5e83cec628a9806048d6d77e2993e165286507ceb8642ff118cf767f1c6f",
+      "zero_bytes": 1402,
+      "ff_bytes": 4993,
+      "entropy_bits_per_byte": 2.8899,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "KR0TXF9MSDW006B261ZWA00"
+        },
+        {
+          "offset": "0x0059",
+          "value": " abcdefghijklmnopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x0085",
+          "value": "Samsung SDI"
+        },
+        {
+          "offset": "0x009A",
+          "value": "DELL TXF9M6B2"
+        },
+        {
+          "offset": "0x083E",
+          "value": "ELEN_00i"
+        },
+        {
+          "offset": "0x0877",
+          "value": "PKFA</"
+        },
+        {
+          "offset": "0x0C95",
+          "value": "{I}I$"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "dell 6MT4T 7.6v 7750MAh.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "dell t54fj.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\dell t54fj.eep",
+      "size": 2048,
+      "sha256": "7b73b0981e8b70195dc1b0227e16e5a212702769df37200edd3f3e46b21d3c04",
+      "zero_bytes": 117,
+      "ff_bytes": 1279,
+      "entropy_bits_per_byte": 3.2758,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x005E",
+          "value": "SMP-SDI2.8 "
+        },
+        {
+          "offset": "0x006A",
+          "value": "DELL 5G67C12F       "
+        },
+        {
+          "offset": "0x0138",
+          "value": "       "
+        },
+        {
+          "offset": "0x01E4",
+          "value": "KR71769A05XA01      "
+        },
+        {
+          "offset": "0x071E",
+          "value": "SMP-SDI2.8 "
+        },
+        {
+          "offset": "0x072A",
+          "value": "DELL 5G67C12F       "
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "dell t54fj.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "hp hs03 250 g4.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\hp hs03 250 g4.eep",
+      "size": 2048,
+      "sha256": "74a21d5a96398e3631d8de12cb6c02ce4d1f6bdd7ab24262f32e4f7524f81f97",
+      "zero_bytes": 517,
+      "ff_bytes": 423,
+      "entropy_bits_per_byte": 5.2514,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0000",
+          "value": "PjPrPt"
+        },
+        {
+          "offset": "0x005E",
+          "value": "222222222"
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EZRQC2GW8ZEJU"
+        },
+        {
+          "offset": "0x01E0",
+          "value": "qrstuvwzxy012345"
+        },
+        {
+          "offset": "0x020F",
+          "value": "131-42-6Etruments   "
+        },
+        {
+          "offset": "0x0224",
+          "value": "HS03031             "
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "hp hs03 250 g4.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+          "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "hp hs03 250 g4.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "hp hs03.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\hp hs03.eep",
+      "size": 2048,
+      "sha256": "c37eb4aa802864b5e4ce4aa695d0239c6f5bd1b55c7cd3e9e3f4d969b6f12280",
+      "zero_bytes": 488,
+      "ff_bytes": 423,
+      "entropy_bits_per_byte": 5.2839,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x005E",
+          "value": "222222222"
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EZRQC2GW8N3GD"
+        },
+        {
+          "offset": "0x01E0",
+          "value": "qrstuvwzxy012345"
+        },
+        {
+          "offset": "0x020F",
+          "value": "131-42-6Etruments   "
+        },
+        {
+          "offset": "0x0224",
+          "value": "HS03031             "
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "hp hs03.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+          "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "hp hs03.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "hp RI04 4cell.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\hp RI04 4cell.eep",
+      "size": 2048,
+      "sha256": "8ddeb10454ba2213aa2afb3763683fc4ecf8a6087918b689f75c967d1efcfe6d",
+      "zero_bytes": 542,
+      "ff_bytes": 478,
+      "entropy_bits_per_byte": 4.9142,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0100",
+          "value": "<(K,\""
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EYPC06TZ30HZT"
+        },
+        {
+          "offset": "0x020F",
+          "value": "131-22-34"
+        },
+        {
+          "offset": "0x0224",
+          "value": "RI04044             "
+        }
+      ],
+      "pattern_hits": {
+        "HP unseal candidate": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "hp RI04 4cell.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "28 4B 2C 22",
+          "inferred_u32_big_endian": "0x284B2C22",
+          "proposed_classic_unseal_words": [
+            "0x2C22",
+            "0x284B"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+          "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "hp RI04 4cell.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "HP VV09XL 11.vv.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\HP VV09XL 11.vv.eep",
+      "size": 2048,
+      "sha256": "bb3b85831960f650c4f3c445c97e7a9e3d720d1971f23f8b5ed4645cc1c94c13",
+      "zero_bytes": 577,
+      "ff_bytes": 410,
+      "entropy_bits_per_byte": 5.1202,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0100",
+          "value": "<(K,\""
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EZZH05TZ9Z1EG"
+        },
+        {
+          "offset": "0x020F",
+          "value": "333-2C-1A"
+        },
+        {
+          "offset": "0x0224",
+          "value": "VV09090XL           "
+        }
+      ],
+      "pattern_hits": {
+        "HP unseal candidate": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "HP VV09XL 11.vv.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "28 4B 2C 22",
+          "inferred_u32_big_endian": "0x284B2C22",
+          "proposed_classic_unseal_words": [
+            "0x2C22",
+            "0x284B"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+          "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "HP VV09XL 11.vv.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "HP VV09XL.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\HP VV09XL.eep",
+      "size": 2048,
+      "sha256": "6bd6178bd837ccd2a06dab366a1404e2bd620aee8012d7cc08d27fdd01a7e655",
+      "zero_bytes": 582,
+      "ff_bytes": 410,
+      "entropy_bits_per_byte": 5.0532,
+      "layout_inference": "2 KiB, shared older TI/BQ-style configuration layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0100",
+          "value": "<(K,\""
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EZZH07TZ5754L"
+        },
+        {
+          "offset": "0x020F",
+          "value": "333-2C-1A"
+        },
+        {
+          "offset": "0x0224",
+          "value": "VV09090XL           "
+        }
+      ],
+      "pattern_hits": {
+        "HP unseal candidate": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "HP VV09XL.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "28 4B 2C 22",
+          "inferred_u32_big_endian": "0x284B2C22",
+          "proposed_classic_unseal_words": [
+            "0x2C22",
+            "0x284B"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "confidence": "Strong static candidate from position, neighboring fields, repeated files, and TI default comparison; exact controller and live behavior not verified",
+          "byte_order_basis": "Treat the 4 stored bytes as a big-endian 32-bit value, then propose low 16-bit word before high word; anchored by 36 72 04 14 matching TI default 0414 / 3672. This is a dump-format inference, not a universal EEPROM map."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "HP VV09XL.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "huawei HB4692J5ECW-31.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\huawei HB4692J5ECW-31.eep",
+      "size": 8192,
+      "sha256": "f7c8966d717edd95f50d8aab8747759c4609b04339aef9896367e6150ca820bf",
+      "zero_bytes": 1202,
+      "ff_bytes": 5075,
+      "entropy_bits_per_byte": 2.9596,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0071",
+          "value": "Desay"
+        },
+        {
+          "offset": "0x0086",
+          "value": "HB4692J5ECW-31"
+        },
+        {
+          "offset": "0x07AF",
+          "value": ":YW(Q>]"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "huawei HB4692J5ECW-31.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "lenovo sb10.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\lenovo sb10.eep",
+      "size": 8192,
+      "sha256": "6fdb55c0c999aa6ff6930a44a1ffde6e754b726c6dfa65d6d404a3583fa414f3",
+      "zero_bytes": 1282,
+      "ff_bytes": 4722,
+      "entropy_bits_per_byte": 3.2452,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " abcdefghijklmnopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x0081",
+          "value": "LNV-01AV406"
+        },
+        {
+          "offset": "0x0460",
+          "value": "X3XP83B326T"
+        },
+        {
+          "offset": "0x0B06",
+          "value": "Lenovo Japan"
+        },
+        {
+          "offset": "0x0BB0",
+          "value": "lAJCJ"
+        },
+        {
+          "offset": "0x0BBA",
+          "value": "l8J:J"
+        },
+        {
+          "offset": "0x0C46",
+          "value": "pRJTJ"
+        },
+        {
+          "offset": "0x0C5A",
+          "value": "CIJKJ"
+        },
+        {
+          "offset": "0x0C64",
+          "value": "p2J3J"
+        },
+        {
+          "offset": "0x0C78",
+          "value": "p-J/J"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "lenovo sb10.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "lenovo.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\lenovo.eep",
+      "size": 8192,
+      "sha256": "58c034fa05632dda9e5e0a4d1b9890d60caa5cd2fa002dea71b8d2e63b89ede1",
+      "zero_bytes": 1246,
+      "ff_bytes": 4822,
+      "entropy_bits_per_byte": 3.1974,
+      "layout_inference": "8 KiB, header/layout resembles BQ40 DataFlash; OEM variant not identified from size alone",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " abcdefghijklmnopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x0081",
+          "value": "LNV-00HW029"
+        },
+        {
+          "offset": "0x0460",
+          "value": "X4XP6BV05NN"
+        },
+        {
+          "offset": "0x0AE0",
+          "value": "Lenovo Japan"
+        },
+        {
+          "offset": "0x0B8A",
+          "value": "i'J)J"
+        },
+        {
+          "offset": "0x0C20",
+          "value": "m8J:J"
+        },
+        {
+          "offset": "0x0C34",
+          "value": "C/J1J"
+        },
+        {
+          "offset": "0x0C5C",
+          "value": "mrm.J"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "lenovo.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "toshiba  PA5195u-1brs.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\toshiba  PA5195u-1brs.eep",
+      "size": 8192,
+      "sha256": "6198ec81ce72d34e73f1028edfbb8d8bdce673f02ec9b645910be7b8556881bd",
+      "zero_bytes": 236,
+      "ff_bytes": 7000,
+      "entropy_bits_per_byte": 1.5117,
+      "layout_inference": "8 KiB configuration dump, shared SANYO/Panasonic-style layout; exact controller unknown",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0011",
+          "value": "Panasonic "
+        },
+        {
+          "offset": "0x0021",
+          "value": "G71C000J7110   "
+        },
+        {
+          "offset": "0x0031",
+          "value": "PA5195U-1BRS   "
+        },
+        {
+          "offset": "0x0041",
+          "value": "LION "
+        },
+        {
+          "offset": "0x0051",
+          "value": "Panasonic                      "
+        },
+        {
+          "offset": "0x0119",
+          "value": "<P<ZZ"
+        },
+        {
+          "offset": "0x0173",
+          "value": "ZPb]xF("
+        },
+        {
+          "offset": "0x0290",
+          "value": "7*-6A"
+        },
+        {
+          "offset": "0x0298",
+          "value": "7*-6("
+        },
+        {
+          "offset": "0x02F7",
+          "value": "2UPFFxi("
+        },
+        {
+          "offset": "0x03D1",
+          "value": "TOSHIBA123     "
+        },
+        {
+          "offset": "0x0B51",
+          "value": "EX0700140DYF"
+        },
+        {
+          "offset": "0x0B81",
+          "value": "EX0700140DYF"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with defensible field mapping in this analysis. This does not establish that the key is absent or unrecoverable."
+        }
+      ],
+      "current_pack_identity_hits": [],
+      "relative_path": "toshiba  PA5195u-1brs.eep",
+      "batch": "initial"
+    },
+    {
+      "file": "functionale/45n1125_good.eep",
+      "relative_path": "functionale/45n1125_good.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\45n1125_good.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "0d5d40f80ae3536165e20cc1a8c110f9ab9453953a66a557052d2ce9f43a379d",
+      "zero_bytes": 153,
+      "ff_bytes": 7239,
+      "entropy_bits_per_byte": 1.2797,
+      "layout_inference": "8 KiB SANYO-style configuration layout; exact controller unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0011",
+          "value": "SANYO"
+        },
+        {
+          "offset": "0x0041",
+          "value": "LION "
+        },
+        {
+          "offset": "0x0119",
+          "value": "<P<ZZ"
+        },
+        {
+          "offset": "0x0173",
+          "value": "ZPb]xF("
+        },
+        {
+          "offset": "0x027C",
+          "value": "-(.#.%*'-"
+        },
+        {
+          "offset": "0x0801",
+          "value": "LNV-45N1125"
+        },
+        {
+          "offset": "0x0861",
+          "value": "1ZN3M39AX70"
+        },
+        {
+          "offset": "0x0AD0",
+          "value": "J/M/J/"
+        },
+        {
+          "offset": "0x0B10",
+          "value": "J/M/J/"
+        },
+        {
+          "offset": "0x0B51",
+          "value": "11S45N1124Z1ZN3M39AX70"
+        },
+        {
+          "offset": "0x0B81",
+          "value": "1ZN3M39AX70"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0378",
+          "end": "0x07F9",
+          "length": 1154
+        },
+        {
+          "start": "0x0874",
+          "end": "0x08FF",
+          "length": 140
+        },
+        {
+          "start": "0x0B8C",
+          "end": "0x1FFF",
+          "length": 5236
+        }
+      ]
+    },
+    {
+      "file": "functionale/acer ac14b8k 15,2v.eep",
+      "relative_path": "functionale/acer ac14b8k 15,2v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\acer ac14b8k 15,2v.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "5245f6974d607298a4a162192a505dd84ea2b896eca5b7f97604fe0284aaf791",
+      "zero_bytes": 1010,
+      "ff_bytes": 5456,
+      "entropy_bits_per_byte": 2.7047,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " abcdefghijklmnopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x0081",
+          "value": "AC14B8K"
+        },
+        {
+          "offset": "0x098A",
+          "value": "qxsssd"
+        },
+        {
+          "offset": "0x0A0E",
+          "value": ">9I;I"
+        },
+        {
+          "offset": "0x0A7C",
+          "value": ">0I2I"
+        },
+        {
+          "offset": "0x0A86",
+          "value": "C'I)I"
+        },
+        {
+          "offset": "0x0AAD",
+          "value": "[@F@&I"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0540",
+          "end": "0x05BF",
+          "length": 128
+        },
+        {
+          "start": "0x0C88",
+          "end": "0x1F7F",
+          "length": 4856
+        }
+      ],
+      "physical_target_comparison": {
+        "file": "functionale/acer ac14b8k 15,2v.eep",
+        "stored_identity": {
+          "manufacturer": "LGC",
+          "device": "AC14B8K",
+          "chemistry": "LION"
+        },
+        "matches_prior_live_strings": true,
+        "prior_live_report": "build/AC14B8K-controller-diagnostics.json",
+        "prior_live_device_type": "4555",
+        "prior_live_firmware": "0003",
+        "inferred_dump_manufacture_date": "2015-01-04",
+        "inferred_dump_serial": "0xB362",
+        "prior_live_manufacture_date": "2017-07-28",
+        "prior_live_serial": "0x7B1C",
+        "mapping_basis": "BQ40-style identity fields and adjacent little-endian date/serial fields; AC14B8K layout is shifted by five bytes. Identity strings are direct observations, date/serial decoding is a map inference.",
+        "key_result": "No defensible Unseal/Full Access extraction. No known key pattern found in the four checked byte/word arrangements.",
+        "hardware_identity_limit": "Matching stored strings link the model/configuration identity, not the silicon ID or firmware revision of the dumped pack. Inferred serial/date differ from the previously connected pack.",
+        "live_operation_performed": false
+      }
+    },
+    {
+      "file": "functionale/apple a1618.eep",
+      "relative_path": "functionale/apple a1618.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\apple a1618.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "9cb1b8b8a2bece2bc7d18d2a8195374f879e66184d580cfd64b5e21e835762d7",
+      "zero_bytes": 458,
+      "ff_bytes": 474,
+      "entropy_bits_per_byte": 5.3316,
+      "layout_inference": "2 KiB; explicit stored device-name string bq20z451",
+      "explicit_bq_strings": [
+        {
+          "offset": "0x024B",
+          "value": "bq20z451"
+        }
+      ],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "%{%C%?\"3%?"
+        },
+        {
+          "offset": "0x0050",
+          "value": "%?%D!"
+        },
+        {
+          "offset": "0x023F",
+          "value": "SMPas Inst."
+        },
+        {
+          "offset": "0x024B",
+          "value": "bq20z451"
+        },
+        {
+          "offset": "0x0269",
+          "value": "0123456789ABCDEF0123456789ABCDE"
+        },
+        {
+          "offset": "0x0289",
+          "value": "D865247Q0H3FWLKAK"
+        }
+      ],
+      "pattern_hits": {
+        "legacy PF default anchor": [
+          "0x042E"
+        ],
+        "binary default authentication key": [
+          "0x0432"
+        ]
+      },
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x070C",
+          "end": "0x07E5",
+          "length": 218
+        }
+      ],
+      "apple_security_comparison": {
+        "other_file": "apple a1618.eep",
+        "different_bytes_whole_file": 230,
+        "preceding_40_bytes_offset": "0x0406",
+        "preceding_40_bytes_identical": true,
+        "pf_and_auth_defaults_identical": true,
+        "interpretation": "Repeated 40-byte region across two different stored serials is a useful lead for firmware/security-layout research. Its function and protocol have not been established; no Unseal key is claimed."
+      }
+    },
+    {
+      "file": "functionale/asus a32-f52.eep",
+      "relative_path": "functionale/asus a32-f52.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\asus a32-f52.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "51b55c7d4fba09754e56b96baa905aa2a0f66d96b7962d530f4e7d5278ecb8b9",
+      "zero_bytes": 481,
+      "ff_bytes": 470,
+      "entropy_bits_per_byte": 5.2122,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0270",
+          "value": "AS086Ph33Eruments   "
+        },
+        {
+          "offset": "0x0285",
+          "value": "F82--22             "
+        },
+        {
+          "offset": "0x029A",
+          "value": "LCA02"
+        },
+        {
+          "offset": "0x02B0",
+          "value": "0B20-00LL0ASM00A1B9500B32      "
+        },
+        {
+          "offset": "0x02D0",
+          "value": "10169B25BJABCDEF0123"
+        },
+        {
+          "offset": "0x02E5",
+          "value": "0123456789ABCDEF0123"
+        },
+        {
+          "offset": "0x02FA",
+          "value": "0123456789ABCDEF0123"
+        },
+        {
+          "offset": "0x030F",
+          "value": "0123456789ABCDEF0123"
+        },
+        {
+          "offset": "0x03E2",
+          "value": "ddddd"
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x040D",
+          "0x06CD"
+        ],
+        "legacy PF default anchor": [
+          "0x0415",
+          "0x06D5"
+        ],
+        "binary default authentication key": [
+          "0x0419",
+          "0x06D9"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/asus a32-f52.eep",
+          "file_offset": "0x040D",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0411",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x040D",
+            "0x06CD"
+          ],
+          "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+          "pf_auth_anchor_offsets": [
+            "0x0415",
+            "0x06D5"
+          ]
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x070C",
+          "end": "0x07DF",
+          "length": 212
+        }
+      ]
+    },
+    {
+      "file": "functionale/asus a32-f82.eep",
+      "relative_path": "functionale/asus a32-f82.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\asus a32-f82.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "82bbbdf24e25637918b1b9278cd66ace5762fbedb068e218aad6808d137b4443",
+      "zero_bytes": 390,
+      "ff_bytes": 662,
+      "entropy_bits_per_byte": 4.8878,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x00F0",
+          "value": "AS014lh43E."
+        },
+        {
+          "offset": "0x00FC",
+          "value": "F82--22"
+        },
+        {
+          "offset": "0x0117",
+          "value": "090626gg89ABCDEF0123456789ABCDE"
+        },
+        {
+          "offset": "0x033D",
+          "value": "ddddd"
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0361",
+          "0x06E1"
+        ],
+        "legacy PF default anchor": [
+          "0x0369",
+          "0x06E9"
+        ],
+        "binary default authentication key": [
+          "0x036D",
+          "0x06ED"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/asus a32-f82.eep",
+          "file_offset": "0x0361",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0365",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x0361",
+            "0x06E1"
+          ],
+          "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+          "pf_auth_anchor_offsets": [
+            "0x0369",
+            "0x06E9"
+          ]
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x03F7",
+          "end": "0x04BF",
+          "length": 201
+        },
+        {
+          "start": "0x070C",
+          "end": "0x07DF",
+          "length": 212
+        }
+      ]
+    },
+    {
+      "file": "functionale/asus a41-x550e.eep",
+      "relative_path": "functionale/asus a41-x550e.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\asus a41-x550e.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "467a8995e5d22d2e3128b77644d7684c522feb6c8c055c5365bf31c8f55b892c",
+      "zero_bytes": 479,
+      "ff_bytes": 470,
+      "entropy_bits_per_byte": 5.2395,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x01D0",
+          "value": "0B110-00220300MA1A1A444ALVMEYC45"
+        },
+        {
+          "offset": "0x020F",
+          "value": "AS19IYC3iCruments   "
+        },
+        {
+          "offset": "0x0224",
+          "value": "X550E26             "
+        },
+        {
+          "offset": "0x0484",
+          "value": "xx{8o"
+        },
+        {
+          "offset": "0x04B1",
+          "value": ":AII/"
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/asus a41-x550e.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x0101"
+          ],
+          "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/ASUS c21-x202.eep",
+      "relative_path": "functionale/ASUS c21-x202.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\ASUS c21-x202.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "4a71afa8b98f1419570f9ac6a0c95053e862f1623818e2ff11a84d692a3d40ae",
+      "zero_bytes": 529,
+      "ff_bytes": 417,
+      "entropy_bits_per_byte": 5.2082,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0270",
+          "value": "AS15FQB2LAruments   "
+        },
+        {
+          "offset": "0x0285",
+          "value": "X202-51             "
+        },
+        {
+          "offset": "0x029A",
+          "value": "OAC02"
+        },
+        {
+          "offset": "0x02B0",
+          "value": "0B200-00230300M00A2B24801F9BCDE"
+        },
+        {
+          "offset": "0x02D0",
+          "value": "0123456789ABCDEF0123"
+        },
+        {
+          "offset": "0x02E5",
+          "value": "0123456789ABCDEF0123"
+        },
+        {
+          "offset": "0x02FA",
+          "value": "0123456789ABCDEF0123"
+        },
+        {
+          "offset": "0x030F",
+          "value": "0123456789ABCDEF0123`"
+        },
+        {
+          "offset": "0x03E2",
+          "value": "ddddd"
+        }
+      ],
+      "pattern_hits": {
+        "ASUS C21-X202 unseal candidate": [
+          "0x040D"
+        ],
+        "legacy PF default anchor": [
+          "0x0415"
+        ],
+        "binary default authentication key": [
+          "0x0419"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/ASUS c21-x202.eep",
+          "file_offset": "0x040D",
+          "raw_unseal_hex": "19 36 16 27",
+          "inferred_u32_big_endian": "0x19361627",
+          "proposed_classic_unseal_words": [
+            "0x1627",
+            "0x1936"
+          ],
+          "full_access_file_offset": "0x0411",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x040D"
+          ],
+          "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+          "pf_auth_anchor_offsets": [
+            "0x0415"
+          ]
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x070C",
+          "end": "0x07E5",
+          "length": 218
+        }
+      ]
+    },
+    {
+      "file": "functionale/asus c31n1306.eep",
+      "relative_path": "functionale/asus c31n1306.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\asus c31n1306.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "88b343c732f0352edae7e670acd8ef46c26cf25e15a2008f25706bd1d17e4a95",
+      "zero_bytes": 620,
+      "ff_bytes": 409,
+      "entropy_bits_per_byte": 4.9414,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x01D0",
+          "value": "0B200-00560000M00A1C33602C812345"
+        },
+        {
+          "offset": "0x020F",
+          "value": "AS19HVd3KBruments   "
+        },
+        {
+          "offset": "0x0224",
+          "value": "UX302-4             "
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/asus c31n1306.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x0101"
+          ],
+          "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/asus c31n2019-1.eep",
+      "relative_path": "functionale/asus c31n2019-1.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\asus c31n2019-1.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "9cccae6f721d2d6958895181cdb4b6ab1252d8a40cc0f74427f8c7df0af231eb",
+      "zero_bytes": 1309,
+      "ff_bytes": 4905,
+      "entropy_bits_per_byte": 3.0735,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " 0B200-04080000M1390LSV"
+        },
+        {
+          "offset": "0x0071",
+          "value": "AS3GXKF3jB"
+        },
+        {
+          "offset": "0x0086",
+          "value": "X350052"
+        },
+        {
+          "offset": "0x07F3",
+          "value": "Up[+Z"
+        },
+        {
+          "offset": "0x07F9",
+          "value": "XUXuXOR"
+        },
+        {
+          "offset": "0x0C00",
+          "value": "CU:J<JP"
+        },
+        {
+          "offset": "0x0C0A",
+          "value": "CU.J0JQ"
+        },
+        {
+          "offset": "0x0C16",
+          "value": "HJJJR"
+        },
+        {
+          "offset": "0x0C20",
+          "value": "EJGJS"
+        },
+        {
+          "offset": "0x0C96",
+          "value": "NXKJMJ\\"
+        },
+        {
+          "offset": "0x0CA0",
+          "value": "CU1J3Ja"
+        },
+        {
+          "offset": "0x0CAB",
+          "value": "CBJDJ]"
+        },
+        {
+          "offset": "0x0CBE",
+          "value": ">X(J)J^"
+        },
+        {
+          "offset": "0x0CC8",
+          "value": "!X#J%J_"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x05C0",
+          "end": "0x063F",
+          "length": 128
+        },
+        {
+          "start": "0x0E60",
+          "end": "0x1007",
+          "length": 424
+        },
+        {
+          "start": "0x100A",
+          "end": "0x1F7F",
+          "length": 3958
+        }
+      ]
+    },
+    {
+      "file": "functionale/asus c41n1906-1.eep",
+      "relative_path": "functionale/asus c41n1906-1.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\asus c41n1906-1.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "b6c1eabfb56963e28a140b0e7054fe0f9634d079f59e9c1df44d23f690178884",
+      "zero_bytes": 1195,
+      "ff_bytes": 5057,
+      "entropy_bits_per_byte": 2.9879,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "0B200-03900000MA300B13207MN"
+        },
+        {
+          "offset": "0x0071",
+          "value": "AS1GWDF3KC"
+        },
+        {
+          "offset": "0x0086",
+          "value": "FX50658"
+        },
+        {
+          "offset": "0x0A6C",
+          "value": " $(,048<@DHLP"
+        },
+        {
+          "offset": "0x0AC3",
+          "value": "(#0*D/"
+        },
+        {
+          "offset": "0x0AD4",
+          "value": "2PF`T"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0580",
+          "end": "0x05FF",
+          "length": 128
+        },
+        {
+          "start": "0x0E2A",
+          "end": "0x1F7F",
+          "length": 4438
+        }
+      ],
+      "physical_target_comparison": {
+        "file": "functionale/asus c41n1906-1.eep",
+        "stored_identity": {
+          "manufacturer": "AS1GWDF3KC",
+          "device": "FX50658",
+          "chemistry": "OOI0"
+        },
+        "matches_prior_live_strings": true,
+        "prior_live_report": "build/C41N1906-1-default-unseal-attempt.json",
+        "prior_live_device_type": "4556",
+        "prior_live_firmware": "0008",
+        "inferred_dump_manufacture_date": "2021-08-14",
+        "inferred_dump_serial": "0x1B28",
+        "prior_live_manufacture_date": "2020-09-18",
+        "prior_live_serial": "0x0FC7",
+        "mapping_basis": "BQ40-style identity fields and adjacent little-endian date/serial fields; AC14B8K layout is shifted by five bytes. Identity strings are direct observations, date/serial decoding is a map inference.",
+        "key_result": "No defensible Unseal/Full Access extraction. No known key pattern found in the four checked byte/word arrangements.",
+        "hardware_identity_limit": "Matching stored strings link the model/configuration identity, not the silicon ID or firmware revision of the dumped pack. Inferred serial/date differ from the previously connected pack.",
+        "live_operation_performed": false
+      }
+    },
+    {
+      "file": "functionale/dell 71R31 11,1v.eep",
+      "relative_path": "functionale/dell 71R31 11,1v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\dell 71R31 11,1v.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "7d8c33c79f77df2a894a8a9fc4f09eebc1a3bba05f6fe16a6c8965175993548e",
+      "zero_bytes": 190,
+      "ff_bytes": 1160,
+      "entropy_bits_per_byte": 3.6075,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x005E",
+          "value": "SMP-LG3.0D1"
+        },
+        {
+          "offset": "0x006A",
+          "value": "DELL CRT6P2AH       "
+        },
+        {
+          "offset": "0x0138",
+          "value": "       "
+        },
+        {
+          "offset": "0x01E4",
+          "value": "KR0CRT6P71769563C1QDA00"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0349",
+          "end": "0x06FF",
+          "length": 951
+        },
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/dell M5Y0X 11,1v.eep",
+      "relative_path": "functionale/dell M5Y0X 11,1v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\dell M5Y0X 11,1v.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "01bfad5b994053c3f3a6cb05c5982d1e60b59ef90fb489086f82de2d56c4dec2",
+      "zero_bytes": 185,
+      "ff_bytes": 1157,
+      "entropy_bits_per_byte": 3.5695,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x005E",
+          "value": "SMP-SDI3.02"
+        },
+        {
+          "offset": "0x006A",
+          "value": "DELL P6YD623L       "
+        },
+        {
+          "offset": "0x0138",
+          "value": "       "
+        },
+        {
+          "offset": "0x01E4",
+          "value": "KR71769A6XEA02         "
+        },
+        {
+          "offset": "0x071E",
+          "value": "SMP-SDI3.02"
+        },
+        {
+          "offset": "0x072A",
+          "value": "DELL P6YD623L       "
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0349",
+          "end": "0x06FF",
+          "length": 951
+        },
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/DELL T54FJ 11,1v.eep",
+      "relative_path": "functionale/DELL T54FJ 11,1v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\DELL T54FJ 11,1v.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "26b9ca2a239b9436c5cfd4fa724ceb330313cd2eeb12c3f2ba1e0fa09545467a",
+      "zero_bytes": 134,
+      "ff_bytes": 1226,
+      "entropy_bits_per_byte": 3.4016,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0000",
+          "value": "P9PyP"
+        },
+        {
+          "offset": "0x005E",
+          "value": "LGC-LGC2.8 "
+        },
+        {
+          "offset": "0x006A",
+          "value": "DELL HMYXT26I       "
+        },
+        {
+          "offset": "0x0132",
+          "value": "0      d"
+        },
+        {
+          "offset": "0x01DE",
+          "value": "KR75501C2RDA00      "
+        },
+        {
+          "offset": "0x0732",
+          "value": "0      d"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x030C",
+          "end": "0x06FF",
+          "length": 1012
+        },
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/dell VJXMC 14,8v.eep",
+      "relative_path": "functionale/dell VJXMC 14,8v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\dell VJXMC 14,8v.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "8fc5895903f6ffb8f55bb9fac6e807427c401ba6d427d6b71fcaf9994193a6df",
+      "zero_bytes": 187,
+      "ff_bytes": 1160,
+      "entropy_bits_per_byte": 3.5694,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x005E",
+          "value": "SMP-SDI2.8 "
+        },
+        {
+          "offset": "0x006A",
+          "value": "DELL RRNJ133J       "
+        },
+        {
+          "offset": "0x00E0",
+          "value": "=':4?$"
+        },
+        {
+          "offset": "0x0138",
+          "value": "       "
+        },
+        {
+          "offset": "0x01E4",
+          "value": "KR0RRNJ1717693CIA0NRA00"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0349",
+          "end": "0x06FF",
+          "length": 951
+        },
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp ......eep",
+      "relative_path": "functionale/hp ......eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp ......eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "21485ae4931c2487018bfa0bcba4b37fb0954aff2bd3a5a49b9de09dbffaa3e8",
+      "zero_bytes": 557,
+      "ff_bytes": 413,
+      "entropy_bits_per_byte": 5.1459,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0100",
+          "value": "<(K,\""
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EUXB06TZ43NPC"
+        },
+        {
+          "offset": "0x0201",
+          "value": "1I)l8"
+        },
+        {
+          "offset": "0x020F",
+          "value": "222-2C-2F"
+        },
+        {
+          "offset": "0x0224",
+          "value": "CS03046XL           "
+        }
+      ],
+      "pattern_hits": {
+        "HP unseal candidate": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/hp ......eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "28 4B 2C 22",
+          "inferred_u32_big_endian": "0x284B2C22",
+          "proposed_classic_unseal_words": [
+            "0x2C22",
+            "0x284B"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x0101"
+          ],
+          "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp AD03XL.eep",
+      "relative_path": "functionale/hp AD03XL.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp AD03XL.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "25c1f79147962b12534cb110058c18a1602bb9a07ad4b828623fe52256fc5baa",
+      "zero_bytes": 1039,
+      "ff_bytes": 5379,
+      "entropy_bits_per_byte": 2.7587,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "6GHPT06TZ990XI"
+        },
+        {
+          "offset": "0x0071",
+          "value": "333-2C-22-A"
+        },
+        {
+          "offset": "0x0086",
+          "value": "AD03051XL"
+        },
+        {
+          "offset": "0x0A40",
+          "value": "-?7I9I"
+        },
+        {
+          "offset": "0x0A4A",
+          "value": "-?.I0I"
+        },
+        {
+          "offset": "0x0A73",
+          "value": "BQISI"
+        },
+        {
+          "offset": "0x0AE1",
+          "value": "BHIJI"
+        },
+        {
+          "offset": "0x0AEB",
+          "value": "C?IAI"
+        },
+        {
+          "offset": "0x0AF5",
+          "value": "B(I)I"
+        },
+        {
+          "offset": "0x0B09",
+          "value": "A#I%I"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0540",
+          "end": "0x05BF",
+          "length": 128
+        },
+        {
+          "start": "0x0CDC",
+          "end": "0x1F7F",
+          "length": 4772
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp hstnn-pb6i 14,8v.eep",
+      "relative_path": "functionale/hp hstnn-pb6i 14,8v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp hstnn-pb6i 14,8v.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "5d2641d0c46503d35eec6aa49873b0f147ee669e3d257fcac87582e000ba4b89",
+      "zero_bytes": 221,
+      "ff_bytes": 7027,
+      "entropy_bits_per_byte": 1.4675,
+      "layout_inference": "8 KiB SANYO-style configuration layout; exact controller unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0011",
+          "value": "11-85     "
+        },
+        {
+          "offset": "0x0021",
+          "value": "VI04041"
+        },
+        {
+          "offset": "0x002B",
+          "value": "     "
+        },
+        {
+          "offset": "0x0031",
+          "value": "0              "
+        },
+        {
+          "offset": "0x0041",
+          "value": "LION "
+        },
+        {
+          "offset": "0x0051",
+          "value": "11-85                          "
+        },
+        {
+          "offset": "0x0119",
+          "value": ".<7ZZ"
+        },
+        {
+          "offset": "0x0173",
+          "value": "ZPb]xF("
+        },
+        {
+          "offset": "0x0290",
+          "value": "7*-6A"
+        },
+        {
+          "offset": "0x0298",
+          "value": "7*-6("
+        },
+        {
+          "offset": "0x02F7",
+          "value": "2UPFFxi(P"
+        },
+        {
+          "offset": "0x03D1",
+          "value": "TOSHIBA123     "
+        },
+        {
+          "offset": "0x0AD0",
+          "value": "i/n/l/l/"
+        },
+        {
+          "offset": "0x0B10",
+          "value": "i/n/l/l/"
+        },
+        {
+          "offset": "0x0B51",
+          "value": "6ECPL04C87D7FY"
+        },
+        {
+          "offset": "0x0B81",
+          "value": "6ECPL04C87D7FY"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x041A",
+          "end": "0x07F9",
+          "length": 992
+        },
+        {
+          "start": "0x0800",
+          "end": "0x08FF",
+          "length": 256
+        },
+        {
+          "start": "0x0BB4",
+          "end": "0x1FFF",
+          "length": 5196
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp ht03xl.eep",
+      "relative_path": "functionale/hp ht03xl.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp ht03xl.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "b938f8dc11f61b02a2266c6841490054986c4774d2193f1173d63dbfa8b63566",
+      "zero_bytes": 1162,
+      "ff_bytes": 5363,
+      "entropy_bits_per_byte": 2.6716,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " 6HRXF459XCP8F1"
+        },
+        {
+          "offset": "0x0051",
+          "value": "0101032RRO"
+        },
+        {
+          "offset": "0x0071",
+          "value": "333-54-5D-A"
+        },
+        {
+          "offset": "0x0086",
+          "value": "HT03041XL"
+        },
+        {
+          "offset": "0x0A81",
+          "value": "@yI{I"
+        },
+        {
+          "offset": "0x0A8B",
+          "value": "@pIrI"
+        },
+        {
+          "offset": "0x0B35",
+          "value": "BjIkI"
+        },
+        {
+          "offset": "0x0B49",
+          "value": "BeIgI"
+        },
+        {
+          "offset": "0x0CBB",
+          "value": "?<I>I"
+        },
+        {
+          "offset": "0x0CE3",
+          "value": "?BIDI"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0580",
+          "end": "0x05FF",
+          "length": 128
+        },
+        {
+          "start": "0x0D1C",
+          "end": "0x1F7F",
+          "length": 4708
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp RI04.eep",
+      "relative_path": "functionale/hp RI04.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp RI04.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "f9a02a8eaad5b33907b66acc4ecc3ab0f6bd845826f2a823721a0b2de8a2eea1",
+      "zero_bytes": 422,
+      "ff_bytes": 472,
+      "entropy_bits_per_byte": 5.2702,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0100",
+          "value": "<(K,\""
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6EYPC06BB442WL"
+        },
+        {
+          "offset": "0x0201",
+          "value": "1I2hD"
+        },
+        {
+          "offset": "0x020F",
+          "value": "131-22-34"
+        },
+        {
+          "offset": "0x0224",
+          "value": "RI04044             "
+        },
+        {
+          "offset": "0x0291",
+          "value": "8q;{? "
+        }
+      ],
+      "pattern_hits": {
+        "HP unseal candidate": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/hp RI04.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "28 4B 2C 22",
+          "inferred_u32_big_endian": "0x284B2C22",
+          "proposed_classic_unseal_words": [
+            "0x2C22",
+            "0x284B"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x0101"
+          ],
+          "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp RR03XL.eep",
+      "relative_path": "functionale/hp RR03XL.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp RR03XL.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "90db70c30f90e8d0002c8dc59a8438d345ae4d08ac7c567ad89c527b742029d4",
+      "zero_bytes": 1072,
+      "ff_bytes": 5502,
+      "entropy_bits_per_byte": 2.5963,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0040",
+          "value": " 6FSNH32Z7880GR"
+        },
+        {
+          "offset": "0x0051",
+          "value": "0302022RRJ"
+        },
+        {
+          "offset": "0x0071",
+          "value": "333-54-2A"
+        },
+        {
+          "offset": "0x0086",
+          "value": "RR03048XL"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0500",
+          "end": "0x057F",
+          "length": 128
+        },
+        {
+          "start": "0x0C5C",
+          "end": "0x1F7F",
+          "length": 4900
+        }
+      ]
+    },
+    {
+      "file": "functionale/hp VI04041 14,8v.eep",
+      "relative_path": "functionale/hp VI04041 14,8v.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\hp VI04041 14,8v.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "0acbafd52d7d07240183fccd717e9f9f1174ce50f60223bae795c97f2aec962d",
+      "zero_bytes": 487,
+      "ff_bytes": 470,
+      "entropy_bits_per_byte": 5.0845,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x005E",
+          "value": "222222222"
+        },
+        {
+          "offset": "0x01D0",
+          "value": "6ECPHC29J7L8YUopqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x020F",
+          "value": "13-42 Instruments   "
+        },
+        {
+          "offset": "0x0224",
+          "value": "VI04041             "
+        },
+        {
+          "offset": "0x0484",
+          "value": "ICE@$"
+        },
+        {
+          "offset": "0x04B1",
+          "value": "5EF^-"
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x0101"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/hp VI04041 14,8v.eep",
+          "file_offset": "0x0101",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0105",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x0101"
+          ],
+          "evidence": "Shared legacy file field; supported by earlier default/custom HP samples.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x074C",
+          "end": "0x07FF",
+          "length": 180
+        }
+      ]
+    },
+    {
+      "file": "functionale/lenovo 2024.eep",
+      "relative_path": "functionale/lenovo 2024.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\lenovo 2024.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "e80d2921ee3ef00f6cce8bc33a8b9eef529befc7163e564f5743905a32105cd3",
+      "zero_bytes": 1393,
+      "ff_bytes": 4735,
+      "entropy_bits_per_byte": 3.1476,
+      "layout_inference": "8 KiB BQ40-style DataFlash layout; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0041",
+          "value": "987B0BI0167916opqrstuvwzxy012345"
+        },
+        {
+          "offset": "0x006C",
+          "value": "CPT-COS"
+        },
+        {
+          "offset": "0x0081",
+          "value": "L16C2PB2"
+        },
+        {
+          "offset": "0x0460",
+          "value": "8S5B10M88058C1KS81P07PZ"
+        },
+        {
+          "offset": "0x0ADD",
+          "value": "F0*(d"
+        },
+        {
+          "offset": "0x0B5A",
+          "value": "dL~If"
+        },
+        {
+          "offset": "0x0B81",
+          "value": "g2J4Jy"
+        },
+        {
+          "offset": "0x0B8B",
+          "value": "g)J+Jz"
+        },
+        {
+          "offset": "0x0B96",
+          "value": "@JBJ{"
+        },
+        {
+          "offset": "0x0BA0",
+          "value": "=J?J|"
+        },
+        {
+          "offset": "0x0BB3",
+          "value": "kLJNJ~"
+        },
+        {
+          "offset": "0x0C21",
+          "value": "kCJEJ"
+        },
+        {
+          "offset": "0x0C2B",
+          "value": "C:J<J"
+        },
+        {
+          "offset": "0x0C35",
+          "value": "k#J$J"
+        },
+        {
+          "offset": "0x0C52",
+          "value": "`kKk9J"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0640",
+          "end": "0x06BF",
+          "length": 128
+        },
+        {
+          "start": "0x0ED7",
+          "end": "0x1F7F",
+          "length": 4265
+        }
+      ]
+    },
+    {
+      "file": "functionale/lenovo l12s4a02.eep",
+      "relative_path": "functionale/lenovo l12s4a02.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\lenovo l12s4a02.eep",
+      "batch": "functionale",
+      "size": 8192,
+      "sha256": "5560c09580d4d275a1db2b65e4e91b904927d499854f240726cfbec973ee0007",
+      "zero_bytes": 169,
+      "ff_bytes": 7203,
+      "entropy_bits_per_byte": 1.3023,
+      "layout_inference": "8 KiB SANYO-style configuration layout; exact controller unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x0011",
+          "value": "SANYO"
+        },
+        {
+          "offset": "0x0041",
+          "value": "LION "
+        },
+        {
+          "offset": "0x0119",
+          "value": "<IAZZ"
+        },
+        {
+          "offset": "0x0173",
+          "value": "ZPb]xF("
+        },
+        {
+          "offset": "0x027C",
+          "value": ".%.#.%*'."
+        },
+        {
+          "offset": "0x0801",
+          "value": "L12S4A02"
+        },
+        {
+          "offset": "0x0861",
+          "value": "8S5B10K1021"
+        },
+        {
+          "offset": "0x0B51",
+          "value": "8S5B10K10211P1SG57D03A2"
+        },
+        {
+          "offset": "0x0B81",
+          "value": "8S5B10K10211P1SG57D03A2"
+        }
+      ],
+      "pattern_hits": {},
+      "key_findings": [
+        {
+          "status": "No Unseal/Full Access key recovered with a defensible field mapping. This does not prove that key material is absent."
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x0378",
+          "end": "0x07F9",
+          "length": 1154
+        },
+        {
+          "start": "0x0874",
+          "end": "0x08FF",
+          "length": 140
+        },
+        {
+          "start": "0x0B98",
+          "end": "0x1FFF",
+          "length": 5224
+        }
+      ]
+    },
+    {
+      "file": "functionale/MSI.eep",
+      "relative_path": "functionale/MSI.eep",
+      "path": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale\\MSI.eep",
+      "batch": "functionale",
+      "size": 2048,
+      "sha256": "955e3ddd5e9028ad00291d81cc81d050a03aecd8149d4640738cf0ae86ab033b",
+      "zero_bytes": 357,
+      "ff_bytes": 722,
+      "entropy_bits_per_byte": 4.8302,
+      "layout_inference": "2 KiB older BQ-style configuration; exact controller and firmware unverified",
+      "explicit_bq_strings": [],
+      "ascii_strings": [
+        {
+          "offset": "0x00F0",
+          "value": "GTC-PAN290A"
+        },
+        {
+          "offset": "0x00FC",
+          "value": "BTY-L78"
+        },
+        {
+          "offset": "0x0117",
+          "value": "AP2701639GB004128123456789ABCDE"
+        },
+        {
+          "offset": "0x0141",
+          "value": " 6r74"
+        },
+        {
+          "offset": "0x033B",
+          "value": "ddddd"
+        },
+        {
+          "offset": "0x06C1",
+          "value": " 6r74"
+        }
+      ],
+      "pattern_hits": {
+        "TI default unseal": [
+          "0x035F"
+        ],
+        "legacy PF default anchor": [
+          "0x0367"
+        ],
+        "binary default authentication key": [
+          "0x036B"
+        ]
+      },
+      "key_findings": [
+        {
+          "file": "functionale/MSI.eep",
+          "file_offset": "0x035F",
+          "raw_unseal_hex": "36 72 04 14",
+          "inferred_u32_big_endian": "0x36720414",
+          "proposed_classic_unseal_words": [
+            "0x0414",
+            "0x3672"
+          ],
+          "full_access_file_offset": "0x0363",
+          "raw_full_access_hex": "FF FF FF FF",
+          "proposed_classic_full_access_words": [
+            "0xFFFF",
+            "0xFFFF"
+          ],
+          "all_matching_field_offsets": [
+            "0x035F"
+          ],
+          "evidence": "Four-byte candidate followed by FF FF FF FF, legacy PF default and full 16-byte authentication default.",
+          "confidence": "Strong static candidate; live controller/firmware and successful Unseal not verified.",
+          "byte_order_basis": "Interpret stored four-byte value as big endian, propose low 16-bit word then high 16-bit word, consistent with the TI default pattern. Confirm against exact controller protocol before use.",
+          "pf_auth_anchor_offsets": [
+            "0x0367"
+          ]
+        }
+      ],
+      "long_ff_runs": [
+        {
+          "start": "0x03EF",
+          "end": "0x04BF",
+          "length": 209
+        },
+        {
+          "start": "0x070C",
+          "end": "0x07E5",
+          "length": 218
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "The exact chip and firmware are unknown for most files. Device-name strings are stored configuration, not authoritative silicon identification.",
+    "Post-unlock dumps may reflect state changed by servicing; these values cannot be assigned to original sealed OEM packs without independent evidence.",
+    "Offsets are zero-based offsets into these files, not universal chip addresses.",
+    "A matching default, public AES table, or random-looking block alone does not prove an unlock key.",
+    "App code, app settings, release binaries, and verified firmware files were not changed.",
+    "The 2026-11-26 static file phase issued no physical commands. The separate 2026-11-27 B31N1726 physical test tried three observed pairs under a two-word protocol hypothesis; none yielded Unseal. No reset, PF clear, FET command or configuration write was issued."
+  ],
+  "reuse_assessment": {
+    "practical_result": "Three candidate Unseal values across 15 dumps; no successful live Unseal has been demonstrated. Candidates may seed exact controller/firmware profiles after hardware identification.",
+    "new_nondefault_lead": {
+      "file": "functionale/ASUS c21-x202.eep",
+      "proposed_words": [
+        "0x1627",
+        "0x1936"
+      ],
+      "offset": "0x040D",
+      "raw": "19 36 16 27",
+      "confidence": "Supported by matching default-slot structure, adjacent FFFF Full Access, PF default and 16-byte authentication default."
+    },
+    "hp_nondefault_group": {
+      "proposed_words": [
+        "0x2C22",
+        "0x284B"
+      ],
+      "files": [
+        "hp RI04 4cell.eep",
+        "HP VV09XL 11.vv.eep",
+        "HP VV09XL.eep",
+        "functionale/hp ......eep",
+        "functionale/hp RI04.eep"
+      ],
+      "status": "Five distinct dumps now support the same candidate, including RI04, VV09XL and stored device CS03046XL. No live verification."
+    },
+    "default_key_group": {
+      "proposed_words": [
+        "0x0414",
+        "0x3672"
+      ],
+      "files": [
+        "asus a41-x550e.eep",
+        "hp hs03 250 g4.eep",
+        "hp hs03.eep",
+        "functionale/asus a32-f52.eep",
+        "functionale/asus a32-f82.eep",
+        "functionale/asus a41-x550e.eep",
+        "functionale/asus c31n1306.eep",
+        "functionale/hp VI04041 14,8v.eep",
+        "functionale/MSI.eep"
+      ],
+      "status": "Nine distinct dumps match the known TI default; duplicated blocks in two A32 dumps corroborate the bytes but do not establish which copy is active."
+    },
+    "target_asus_c41n1906_1": "Matching stored manufacturer/device/chemistry identified; no Unseal key or independent recovery method recovered.",
+    "target_acer_ac14b8k": "Matching stored manufacturer/device/chemistry identified; no Unseal key recovered.",
+    "target_lenovo_l22d2pg2": "No file contains that identifier. The file named lenovo 2024.eep stores L16C2PB2.",
+    "post_unlock_clarification": "For documented TI controllers, Unseal and key modification are separate commands. Reading after Unseal does not itself invalidate key material. Whether servicing changed these keys is not demonstrated.",
+    "validation_required": [
+      "Identify actual controller and firmware on the corresponding pack.",
+      "Select its documented security protocol.",
+      "Test a candidate on a matching Sealed pack and verify the security-state transition.",
+      "Use additional pack samples to establish reuse beyond that unit."
+    ],
+    "unlock_limitation": "Opening controller access and clearing a protection lockout are separate operations. An EEPROM from a working pack does not establish the recovery command used.",
+    "implementation_status": "No app service profile, app settings, firmware or release binary was changed.",
+    "b31n1726_live_followup": "Live AS3GTSD3KB / FX50442 / PYC0, controller 4556 / firmware 0231, differs from both supplied AS1GUCD3KB / PYI0 dumps. Three candidate pairs tested once each with no security transition. This does not validate a working key or determine the OEM security protocol."
+  },
+  "schema_version": 2,
+  "batches": [
+    {
+      "id": "initial",
+      "files": 23,
+      "source_directory": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom",
+      "provenance": {
+        "exporter": "User believes NLBA; not confirmed",
+        "stage": "User understands dumps were saved after unlocking; not confirmed",
+        "original_oem_keys": "Not established; no pre-unlock reference, operation log, or exporter specification was provided."
+      }
+    },
+    {
+      "id": "functionale",
+      "files": 24,
+      "source_directory": "C:\\Users\\raczz\\Desktop\\baterii eprom\\baterii eprom\\functionale",
+      "provenance": "Supplied from a directory named functionale. Working condition and access state are not established by the filename; exporter and readout sequence not independently verified."
+    }
+  ],
+  "physical_target_matches": [
+    {
+      "file": "functionale/asus c41n1906-1.eep",
+      "stored_identity": {
+        "manufacturer": "AS1GWDF3KC",
+        "device": "FX50658",
+        "chemistry": "OOI0"
+      },
+      "matches_prior_live_strings": true,
+      "prior_live_report": "build/C41N1906-1-default-unseal-attempt.json",
+      "prior_live_device_type": "4556",
+      "prior_live_firmware": "0008",
+      "inferred_dump_manufacture_date": "2021-08-14",
+      "inferred_dump_serial": "0x1B28",
+      "prior_live_manufacture_date": "2020-09-18",
+      "prior_live_serial": "0x0FC7",
+      "mapping_basis": "BQ40-style identity fields and adjacent little-endian date/serial fields; AC14B8K layout is shifted by five bytes. Identity strings are direct observations, date/serial decoding is a map inference.",
+      "key_result": "No defensible Unseal/Full Access extraction. No known key pattern found in the four checked byte/word arrangements.",
+      "hardware_identity_limit": "Matching stored strings link the model/configuration identity, not the silicon ID or firmware revision of the dumped pack. Inferred serial/date differ from the previously connected pack.",
+      "live_operation_performed": false
+    },
+    {
+      "file": "functionale/acer ac14b8k 15,2v.eep",
+      "stored_identity": {
+        "manufacturer": "LGC",
+        "device": "AC14B8K",
+        "chemistry": "LION"
+      },
+      "matches_prior_live_strings": true,
+      "prior_live_report": "build/AC14B8K-controller-diagnostics.json",
+      "prior_live_device_type": "4555",
+      "prior_live_firmware": "0003",
+      "inferred_dump_manufacture_date": "2015-01-04",
+      "inferred_dump_serial": "0xB362",
+      "prior_live_manufacture_date": "2017-07-28",
+      "prior_live_serial": "0x7B1C",
+      "mapping_basis": "BQ40-style identity fields and adjacent little-endian date/serial fields; AC14B8K layout is shifted by five bytes. Identity strings are direct observations, date/serial decoding is a map inference.",
+      "key_result": "No defensible Unseal/Full Access extraction. No known key pattern found in the four checked byte/word arrangements.",
+      "hardware_identity_limit": "Matching stored strings link the model/configuration identity, not the silicon ID or firmware revision of the dumped pack. Inferred serial/date differ from the previously connected pack.",
+      "live_operation_performed": false
+    }
+  ],
+  "cross_batch_comparisons": [
+    {
+      "left": "apple a1618.eep",
+      "right": "functionale/apple a1618.eep",
+      "different_bytes": 230,
+      "candidate_field_0x0101_identical": null,
+      "note": "Independent stored serials; not a before/after pair of the same pack."
+    },
+    {
+      "left": "asus a41-x550e.eep",
+      "right": "functionale/asus a41-x550e.eep",
+      "different_bytes": 398,
+      "candidate_field_0x0101_identical": true,
+      "note": "Independent stored serials; not a before/after pair of the same pack."
+    },
+    {
+      "left": "hp RI04 4cell.eep",
+      "right": "functionale/hp RI04.eep",
+      "different_bytes": 366,
+      "candidate_field_0x0101_identical": true,
+      "note": "Independent stored serials; not a before/after pair of the same pack."
+    }
+  ],
+  "layout_cautions": [
+    "functionale/hp hstnn-pb6i 14,8v.eep and functionale/hp VI04041 14,8v.eep both store device name VI04041, but have different 8 KiB SANYO-style versus 2 KiB legacy BQ-style layouts. Only the latter yields a candidate key in this analysis.",
+    "functionale/asus a32-f52.eep stores device name F82--22. File labels alone do not establish a controller or service protocol.",
+    "The only isolated four-FF run in each target BQ40-like dump is at 0x1FC0 near counter/checksum-like data. It was not treated as a Full Access key."
+  ],
+  "last_updated": "2026-11-27",
+  "physical_tests": [
+    {
+      "id": "B31N1726-4556-0231-2026-11-27",
+      "local_evidence_path": "build/B31N1726-unseal-test.json",
+      "guarded_probe_path": "build/B31N1726-unseal-probe.py",
+      "result": {
+        "started": "2026-11-27T16:20:31.546234+00:00",
+        "authorization": "User explicitly requested autonomous physical Unseal tests on the connected B31N1726 without questions.",
+        "method": "Bounded test of the three observed pairs using the documented BQ40Z50 two-word protocol as an OEM compatibility hypothesis.",
+        "oem_security_protocol_confirmed": false,
+        "attempts": [
+          {
+            "source": "asus a41-x550e.eep",
+            "source_sha256": "43b6c63adff069ef29257e600b0f1b3a3ba236d8fc50c3c0cf2b95a3698fc6a4",
+            "candidate_words": [
+              "0x0414",
+              "0x3672"
+            ],
+            "before": {
+              "timestamp": "2026-11-27T16:20:39.933469+00:00",
+              "raw": {
+                "0001": "5645",
+                "0002": "4556023100350204750200",
+                "0054": "87030000",
+                "0051": "00000000",
+                "0053": "00000000"
+              },
+              "operation": "00000387",
+              "safety": "00000000",
+              "pf": "00000000",
+              "security_bits": 3,
+              "security": "Sealed",
+              "charge_fet": true,
+              "discharge_fet": true,
+              "charge_inhibited": false,
+              "discharge_inhibited": false
+            },
+            "status": "remained_sealed",
+            "two_word_elapsed_seconds": 0.10438540001632646,
+            "acknowledged_key_writes": 2,
+            "polls": [
+              {
+                "timestamp": "2026-11-27T16:20:40.919330+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              },
+              {
+                "timestamp": "2026-11-27T16:20:41.894504+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              },
+              {
+                "timestamp": "2026-11-27T16:20:43.169543+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              }
+            ]
+          },
+          {
+            "source": "functionale/ASUS c21-x202.eep",
+            "source_sha256": "4a71afa8b98f1419570f9ac6a0c95053e862f1623818e2ff11a84d692a3d40ae",
+            "candidate_words": [
+              "0x1627",
+              "0x1936"
+            ],
+            "before": {
+              "timestamp": "2026-11-27T16:20:49.243683+00:00",
+              "raw": {
+                "0001": "5645",
+                "0002": "4556023100350204750200",
+                "0054": "87030000",
+                "0051": "00000000",
+                "0053": "00000000"
+              },
+              "operation": "00000387",
+              "safety": "00000000",
+              "pf": "00000000",
+              "security_bits": 3,
+              "security": "Sealed",
+              "charge_fet": true,
+              "discharge_fet": true,
+              "charge_inhibited": false,
+              "discharge_inhibited": false
+            },
+            "status": "remained_sealed",
+            "two_word_elapsed_seconds": 0.10430900001665577,
+            "acknowledged_key_writes": 2,
+            "polls": [
+              {
+                "timestamp": "2026-11-27T16:20:50.230718+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              },
+              {
+                "timestamp": "2026-11-27T16:20:51.203748+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              },
+              {
+                "timestamp": "2026-11-27T16:20:52.476771+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              }
+            ]
+          },
+          {
+            "source": "hp RI04 4cell.eep",
+            "source_sha256": "8ddeb10454ba2213aa2afb3763683fc4ecf8a6087918b689f75c967d1efcfe6d",
+            "candidate_words": [
+              "0x2C22",
+              "0x284B"
+            ],
+            "before": {
+              "timestamp": "2026-11-27T16:20:58.550936+00:00",
+              "raw": {
+                "0001": "5645",
+                "0002": "4556023100350204750200",
+                "0054": "87030000",
+                "0051": "00000000",
+                "0053": "00000000"
+              },
+              "operation": "00000387",
+              "safety": "00000000",
+              "pf": "00000000",
+              "security_bits": 3,
+              "security": "Sealed",
+              "charge_fet": true,
+              "discharge_fet": true,
+              "charge_inhibited": false,
+              "discharge_inhibited": false
+            },
+            "status": "remained_sealed",
+            "two_word_elapsed_seconds": 0.1044236000161618,
+            "acknowledged_key_writes": 2,
+            "polls": [
+              {
+                "timestamp": "2026-11-27T16:20:59.537975+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              },
+              {
+                "timestamp": "2026-11-27T16:21:00.511969+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              },
+              {
+                "timestamp": "2026-11-27T16:21:01.787010+00:00",
+                "raw": {
+                  "0001": "5645",
+                  "0002": "4556023100350204750200",
+                  "0054": "87030000",
+                  "0051": "00000000",
+                  "0053": "00000000"
+                },
+                "operation": "00000387",
+                "safety": "00000000",
+                "pf": "00000000",
+                "security_bits": 3,
+                "security": "Sealed",
+                "charge_fet": true,
+                "discharge_fet": true,
+                "charge_inhibited": false,
+                "discharge_inhibited": false
+              }
+            ]
+          }
+        ],
+        "success": false,
+        "forbidden_operations_sent": [],
+        "reset_sent": false,
+        "pf_clear_sent": false,
+        "fet_command_sent": false,
+        "configuration_write_sent": false,
+        "interface_firmware": "INFO VERSION=0.5.0 BUILD=60ba2f221e3c BOARD=pico I2C_DELAY_US=5",
+        "before": {
+          "timestamp": "2026-11-27T16:20:33.082318+00:00",
+          "words": {
+            "03": 24577,
+            "08": 2975,
+            "09": 11072,
+            "0A": 0,
+            "0B": 0,
+            "0C": 1,
+            "0D": 6,
+            "0F": 168,
+            "10": 2814,
+            "11": 65535,
+            "12": 65535,
+            "13": 65535,
+            "14": 600,
+            "15": 12555,
+            "16": 704,
+            "17": 298,
+            "18": 4110,
+            "19": 11679,
+            "1A": 49,
+            "1B": 22409,
+            "1C": 5779
+          },
+          "strings": {
+            "manufacturer": "AS3GTSD3KB",
+            "device": "FX50442",
+            "chemistry": "PYC0"
+          },
+          "errors": {},
+          "pec": true,
+          "profile": "sbs",
+          "controller": {},
+          "metrics": {
+            "voltage": 11.072,
+            "current": 0.0,
+            "temperature": 24.350000000000023,
+            "soc": 6,
+            "cycles": 298,
+            "health": 68.46715328467154,
+            "design_capacity": 4110,
+            "full_capacity": 2814,
+            "remaining_capacity": 168,
+            "capacity_unit": "mAh"
+          },
+          "manufacture_date": "2023-12-09",
+          "battery_status": {
+            "state": "unknown",
+            "label": "Unknown",
+            "reason": "Read verified controller diagnostics to check battery operation.",
+            "charge_fet": null,
+            "discharge_fet": null,
+            "charge_allowed": null,
+            "discharge_allowed": null
+          },
+          "findings": [
+            {
+              "level": "warning",
+              "text": "Remaining capacity alarm"
+            },
+            {
+              "level": "info",
+              "text": "Reported full capacity is 68% of design capacity. This is a gauge estimate."
+            }
+          ],
+          "capacity_note": "Capacity and health are estimates reported by the battery controller; no controlled discharge test was performed.",
+          "verified_diagnostics": {
+            "timestamp": "2026-11-27T16:20:33.652324+00:00",
+            "raw": {
+              "0001": "5645",
+              "0002": "4556023100350204750200",
+              "0054": "87030000",
+              "0051": "00000000",
+              "0053": "00000000"
+            },
+            "operation": "00000387",
+            "safety": "00000000",
+            "pf": "00000000",
+            "security_bits": 3,
+            "security": "Sealed",
+            "charge_fet": true,
+            "discharge_fet": true,
+            "charge_inhibited": false,
+            "discharge_inhibited": false
+          },
+          "individual_cells_mV": [
+            3693,
+            3693,
+            3687,
+            0
+          ]
+        },
+        "after": {
+          "timestamp": "2026-11-27T16:21:03.090035+00:00",
+          "words": {
+            "03": 24577,
+            "08": 2975,
+            "09": 11072,
+            "0A": 0,
+            "0B": 0,
+            "0C": 1,
+            "0D": 6,
+            "0F": 168,
+            "10": 2814,
+            "11": 65535,
+            "12": 65535,
+            "13": 65535,
+            "14": 600,
+            "15": 12555,
+            "16": 704,
+            "17": 298,
+            "18": 4110,
+            "19": 11679,
+            "1A": 49,
+            "1B": 22409,
+            "1C": 5779
+          },
+          "strings": {
+            "manufacturer": "AS3GTSD3KB",
+            "device": "FX50442",
+            "chemistry": "PYC0"
+          },
+          "errors": {},
+          "pec": true,
+          "profile": "sbs",
+          "controller": {},
+          "metrics": {
+            "voltage": 11.072,
+            "current": 0.0,
+            "temperature": 24.350000000000023,
+            "soc": 6,
+            "cycles": 298,
+            "health": 68.46715328467154,
+            "design_capacity": 4110,
+            "full_capacity": 2814,
+            "remaining_capacity": 168,
+            "capacity_unit": "mAh"
+          },
+          "manufacture_date": "2023-12-09",
+          "battery_status": {
+            "state": "unknown",
+            "label": "Unknown",
+            "reason": "Read verified controller diagnostics to check battery operation.",
+            "charge_fet": null,
+            "discharge_fet": null,
+            "charge_allowed": null,
+            "discharge_allowed": null
+          },
+          "findings": [
+            {
+              "level": "warning",
+              "text": "Remaining capacity alarm"
+            },
+            {
+              "level": "info",
+              "text": "Reported full capacity is 68% of design capacity. This is a gauge estimate."
+            }
+          ],
+          "capacity_note": "Capacity and health are estimates reported by the battery controller; no controlled discharge test was performed.",
+          "verified_diagnostics": {
+            "timestamp": "2026-11-27T16:21:03.664051+00:00",
+            "raw": {
+              "0001": "5645",
+              "0002": "4556023100350204750200",
+              "0054": "87030000",
+              "0051": "00000000",
+              "0053": "00000000"
+            },
+            "operation": "00000387",
+            "safety": "00000000",
+            "pf": "00000000",
+            "security_bits": 3,
+            "security": "Sealed",
+            "charge_fet": true,
+            "discharge_fet": true,
+            "charge_inhibited": false,
+            "discharge_inhibited": false
+          },
+          "individual_cells_mV": [
+            3693,
+            3693,
+            3687,
+            0
+          ]
+        },
+        "conclusion": "All three observed candidates left this pack Sealed under the two-word compatibility hypothesis. This does not establish the OEM protocol or prove no Unseal method exists.",
+        "cleanup": "SMBCLOSE acknowledged and COM9 closed",
+        "finished": "2026-11-27T16:21:03.925851+00:00",
+        "dump_comparison": {
+          "asus b31n.eep": {
+            "identity": {
+              "manufacturer": "AS1GUCD3KB",
+              "device": "FX50442",
+              "chemistry": "PYI0"
+            },
+            "sha256": "17dce9f65115d84545d60a6b36ba7001d4dbe34d78f3448ba04a2801b226c985",
+            "firmware_from_dump": "Not established"
+          },
+          "asus b31n1726.eep": {
+            "identity": {
+              "manufacturer": "AS1GUCD3KB",
+              "device": "FX50442",
+              "chemistry": "PYI0"
+            },
+            "sha256": "bdc9ae22855198938518519916ff35a621c378f041b352c96589cc289d34e70d",
+            "firmware_from_dump": "Not established"
+          }
+        },
+        "live_vs_dump_identity_match": false,
+        "sbs_words_identical_before_after": true,
+        "monitored_security_protection_registers_unchanged": true,
+        "physical_charge_discharge_test_performed": false,
+        "source_eeproms_unchanged_sha256_verified": 47,
+        "protocol_reference": "https://www.ti.com/lit/ug/sluubu5a/sluubu5a.pdf (12.5.2); reference BQ40Z50 protocol, not an OEM 4556/0231 protocol specification."
+      }
+    }
+  ]
+}

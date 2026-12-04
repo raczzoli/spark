@@ -54,6 +54,20 @@
   [ENE implementation notes](ENE.md) distinguish the two sources and
   the revision-specific watchdog behavior.
 
+- The NPCX FIU register and SPI-NOR programming sequences in `firmware/npcx.c`
+  are adapted from [OpenOCD's NPCX loader](https://github.com/openocd-org/openocd/tree/d8e9ca811508120c085fd541f2a82236fe371ee3/contrib/loaders/flash/npcx),
+  Copyright 2020 Nuvoton Technology Corporation, Mulin Chao and Wealian Liao,
+  GPL-2.0-or-later. The [NPCX driver](https://github.com/openocd-org/openocd/blob/d8e9ca811508120c085fd541f2a82236fe371ee3/src/flash/nor/npcx.c)
+  supplies its JEDEC allowlist. No OpenOCD executable or RAM-loader binary is
+  distributed. Model/register facts also follow Nuvoton's Zephyr device trees
+  and Chromium EC register definitions, linked in [NPCX](NPCX.md).
+- The MEC driver is an original implementation based on numeric hardware facts
+  in Microchip data sheets/DFP register descriptions and Winbond documentation,
+  linked in [MEC](MEC.md). No Microchip DFP code, vendor programming binary,
+  OpenOCD executable or Zephyr driver is bundled for MEC. The test evidence
+  fixture records package IDs/register addresses and source archive hashes.
+  The SWD GPIO implementation is original and follows ARM's documented protocol.
+
 The Raspberry Pi Pico SDK, Arm toolchain, and local build caches are not
 included in the source repository. UF2 binaries link Pico SDK and TinyUSB code;
 the candidate builder includes their license texts under

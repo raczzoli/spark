@@ -84,14 +84,80 @@ class PDGuiTests(unittest.TestCase):
         self.assertEqual(self.pd._capacity, 512 * 1024)
         self.assertFalse(any(key.startswith("pd/memory/") for key in self.settings.allKeys()))
 
-    def test_capacity_never_defaults_from_controller_model(self):
-        for model in MODELS:
+    def test_external_capacity_never_defaults_from_controller_model(self):
+        for model in (m for m in MODELS if m.external_spi):
             self.pd.model.setCurrentText(model.name)
             self.connect(capacity=None)
             self.assertIsNone(self.pd._capacity)
             self.assertFalse(self.pd.size_field.isHidden())
             self.assertEqual(self.pd.size.currentText(), "")
             self.assertIn(model.name, self.pd.memory_note.text())
+
+    def test_documented_internal_models_lock_capacity_and_expose_available_operations(self):
+        for model in (m for m in MODELS if not m.external_spi):
+            with self.subTest(model=model.name):
+                self.pd.model.setCurrentText(model.name)
+                self.connect(capacity=None)
+                self.assertEqual(self.pd._capacity, model.capacity)
+                self.assertFalse(self.pd.size.isEnabled())
+                self.assertTrue(self.pd.read_button.isEnabled())
+                self.assertTrue(self.pd.write_button.isEnabled())
+                self.assertTrue(self.pd.erase_button.isEnabled())
+                if model.protocol == "st_nvm":
+                    self.assertEqual(self.pd.size.currentText(), "40 bytes")
+                    self.assertIn("configuration", self.pd.memory_note.text())
+                else:
+                    self.assertIn("bootloader", self.pd.memory_note.text())
+
+    def test_small_nvm_progress_uses_integer_bytes(self):
+        self.pd.set_transfer(8, 40)
+        self.assertEqual(self.pd.transfer.text(), "8 / 40 bytes")
+        self.assertEqual(self.pd.percent.text(), "20%")
+
+    def test_ccg_write_accepts_saved_region_dump_and_passes_its_geometry(self):
+        model = next(m for m in MODELS if m.protocol == "ccg_hpi")
+        self.pd.model.setCurrentText(model.name)
+        self.connect(capacity=None)
+        region = (5120, model.capacity - 5120)
+        self.pd.on_finished("pd_connect", PDConnection(self.identity, 0x40, *region))
+        for size in (region[1], model.capacity):
+            path = Path(self.temp.name) / f"ccg-{size}.bin"
+            path.write_bytes(bytes(size))
+            with patch("app.pd_gui.QFileDialog.getOpenFileName", return_value=(str(path), "")), \
+                    patch("app.pd_gui.QMessageBox.question", return_value=QMessageBox.StandardButton.Yes), \
+                    patch.object(self.w.controller, "start", return_value=False), \
+                    patch("app.pd_gui.PDWorker") as worker:
+                self.pd.start("pd_write")
+            self.assertEqual(worker.call_args.kwargs["memory_range"], region)
+            self.assertEqual(worker.call_args.kwargs["image_path"], str(path))
+
+    def test_ccg_completed_write_keeps_actual_address_and_bootloader_identity(self):
+        self.pd.model.setCurrentText(next(m.name for m in MODELS if m.protocol == "ccg_hpi"))
+        self.connect(capacity=None)
+        boot = PDIdentity(b"CY", b"ab", bytes(8), b"", "BOOT")
+        self.pd.on_finished("pd_write", PDConnection(boot, 0x42, 5120, 125952))
+        self.assertEqual(self.pd._address, 0x42)
+        self.assertEqual(self.pd._read_range, (5120, 125952))
+        self.assertEqual(self.pd.identity.mode, "BOOT")
+        self.assertIn("metadata verified", self.pd.status.text())
+
+    def test_ccg_backup_records_real_flash_offset_and_excludes_bootloader(self):
+        model = next(m for m in MODELS if m.protocol == "ccg_hpi")
+        self.pd.model.setCurrentText(model.name)
+        self.connect(capacity=None)
+        self.pd.on_finished("pd_connect", PDConnection(self.identity, 0x40, 5120, 125952))
+        self.assertIn("0x00001400", self.pd.identity_details.text())
+        self.pd._read_start = 5120
+        self.pd._read_profile = model
+        self.pd.pending_read = bytes(125952)
+        path = Path(self.temp.name) / "ccg.bin"
+        with patch("app.pd_gui.QFileDialog.getSaveFileName", return_value=(str(path), "")):
+            self.pd.save_read()
+        meta = json.loads(Path(str(path) + ".pd.json").read_text())
+        self.assertEqual(meta["flash_start"], 5120)
+        self.assertEqual(meta["size"], 125952)
+        self.assertFalse(meta["includes_bootloader"])
+        self.assertEqual(meta["protocol"], "ccg_hpi")
 
     def test_changing_external_size_updates_the_active_range(self):
         self.connect()

@@ -24,7 +24,7 @@ Before publishing:
 2. Commit source, tests, docs, VERSION and the current release/app and
    release/pico-firmwares distribution with licenses and manifests; push the intended branch.
 3. Create a version tag on that commit.
-4. Package only app/, pico-firmwares/, README.txt, build-info.json and the hash
+4. Package only app/, pico-firmwares/, README.txt, Battery-Guide.md, build-info.json and the hash
    manifest. Do not include older ZIPs or release notes from earlier builds.
 5. Publish a normal GitHub Release and upload the package and checksum file.
 

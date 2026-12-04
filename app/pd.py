@@ -39,6 +39,8 @@ class PDIdentity:
 class PDConnection:
     identity: PDIdentity
     address: int
+    read_start: int = 0
+    read_size: int | None = None
 
 
 class PDTransport(ECTransport):

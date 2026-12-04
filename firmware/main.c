@@ -6,6 +6,8 @@
 #include "device_runtime.h"
 #include "usb_commands.h"
 #include "line_reader.h"
+#include "npcx.h"
+#include "mec.h"
 #include <stdio.h>
 static command_buffer input;
 int main(void) {
@@ -15,6 +17,11 @@ int main(void) {
         if (c==PICO_ERROR_TIMEOUT) { device_tick(); continue; }
         int ready = command_feed(&input,c);
         if (ready > 0) usb_command(input.text);
-        else if (ready < 0) { release_bus(); puts("ERR LINE_TOO_LONG"); }
+        else if (ready < 0) {
+            if (mec_active()) (void)mec_close();
+            else if (npcx_active()) (void)npcx_close();
+            else release_bus();
+            puts("ERR LINE_TOO_LONG");
+        }
     }
 }

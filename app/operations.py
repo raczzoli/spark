@@ -38,6 +38,10 @@ class Worker(QObject):
         self.expected_identity, self.image_path, self.read_size = expected_identity, image_path, read_size
 
     def programming_label(self, bus, protocol, ene):
+        if protocol.program_method == "mec_page":
+            return "Programming Microchip flash through SWD..."
+        if protocol.program_method == "npcx_page":
+            return "Programming Nuvoton flash through SWD..."
         if ene:
             return "Programming ENE flash through EDI..."
         methods = {
@@ -99,7 +103,7 @@ class Worker(QObject):
                         except Exception as exc:
                             self.status.emit(f"Flash protocol unavailable: {exc}")
                     hold_active = False
-                    if not session.ene:
+                    if not session.ene and not session.npcx and not session.mec:
                         try:
                             hold_active = bus.command("HOLDDBGR") == "HOLDDBGR ACTIVE"
                         except TransportError as exc:
