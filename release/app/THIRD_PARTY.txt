@@ -61,12 +61,19 @@
   supplies its JEDEC allowlist. No OpenOCD executable or RAM-loader binary is
   distributed. Model/register facts also follow Nuvoton's Zephyr device trees
   and Chromium EC register definitions, linked in [NPCX](NPCX.md).
-- The MEC driver is an original implementation based on numeric hardware facts
+- The MEC SWD driver is an original implementation based on numeric hardware facts
   in Microchip data sheets/DFP register descriptions and Winbond documentation,
   linked in [MEC](MEC.md). No Microchip DFP code, vendor programming binary,
   OpenOCD executable or Zephyr driver is bundled for MEC. The test evidence
   fixture records package IDs/register addresses and source archive hashes.
   The SWD GPIO implementation is original and follows ARM's documented protocol.
+- The ARC debug transactions in `firmware/arc.c` and main-flash sequences in
+  `firmware/mec1663.c` are adapted from
+  [Glasgow Interface Explorer](https://github.com/GlasgowEmbedded/glasgow/tree/7e05f1304476b40f17d82fbfd9c0329ffe380862/software/glasgow),
+  Copyright Glasgow Interface Explorer contributors, under its 0BSD license.
+  A copy is included in [Glasgow-0BSD.txt](licenses/Glasgow-0BSD.txt).
+  The Pico JTAG PIO/DMA transport, USB commands and application integration are
+  original code. Glasgow and OpenOCD are not runtime dependencies.
 
 The Raspberry Pi Pico SDK, Arm toolchain, and local build caches are not
 included in the source repository. UF2 binaries link Pico SDK and TinyUSB code;

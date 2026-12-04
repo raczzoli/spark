@@ -19,6 +19,7 @@ configure_file(version.h.in generated/version.h @ONLY)
 add_executable(pico_ec_probe
   main.c i2c_bus.c device_runtime.c usb_commands.c usb_output.c
   ec_commands.c ite_commands.c ene_commands.c npcx_commands.c npcx.c swd.c mec_commands.c mec.c
+  mec1663_commands.c mec1663.c arc.c jtag_io.c
   smbus.c smbus_commands.c pd_commands.c
   ite_bus.c ite_dbgr.c ite_session.c ite_flash.c ene_edi.c)
 target_include_directories(pico_ec_probe PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")

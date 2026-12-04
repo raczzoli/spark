@@ -15,8 +15,10 @@ class ECTransport(PicoTransport):
         "AAIV2_256": 25, "PAGE64": 25, "ERASESECTOR": 25,
         "ENTERDBGR": 8, "WAVESWEEP": 8, "WAVEPOWER": 50,
         "ENEOPEN": 15,
-        "MECOPEN": 35, "MECREAD": 35, "MECWRITE": 35,
-        "MECERASE": 35, "MECCHECK": 35, "MECCLOSE": 5,
+        "MEC16OPEN": 35, "MEC16CHECK": 35, "MEC16READ": 35,
+        "MEC16ERASE": 35, "MEC16WRITE": 35, "MEC16CLOSE": 5,
+        "MECOPEN": 35, "MEC3OPEN": 35, "MECREAD": 35, "MECWRITE": 95,
+        "MECERASE": 95, "MECCHECK": 35, "MECCLOSE": 5,
         "NPCXOPEN": 20, "NPCXREAD": 20, "NPCXWRITE": 20,
         "NPCXERASE": 20, "NPCXCHECK": 5, "NPCXCLOSE": 5,
     }

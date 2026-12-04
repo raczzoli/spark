@@ -21,7 +21,7 @@ class NativeMecTests(unittest.TestCase):
         cls.addClassCleanup(cls.temp.cleanup)
         cls.binaries = {}
         sources = {"mec": ["tests/native/mec_harness.c", "firmware/mec.c", "firmware/mec_commands.c",
-                           "firmware/npcx.c", "firmware/npcx_commands.c", "firmware/ec_commands.c", "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c"]}
+                           "firmware/npcx.c", "firmware/npcx_commands.c", "firmware/ec_commands.c", "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c", "tests/native/mec1663_stub.c"]}
         for name, files in sources.items():
             exe = Path(cls.temp.name) / (name + ".exe")
             result = subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Itests/native", "-Ifirmware", *files, "-o", str(exe)], cwd=ROOT, capture_output=True, text=True, timeout=180)
@@ -50,6 +50,14 @@ class NativeMecTests(unittest.TestCase):
     def test_every_flash_capacity_and_last_sector(self):
         for jedec, capacity in JEDEC_SIZES.items():
             self.assertEqual(self.target(jedec=jedec, offset=capacity-8192)[0], "ROUNDTRIP_OUTSIDE_REGION_UNCHANGED")
+
+    def test_auto1503_direct_spi_three_and_four_byte_addresses(self):
+        for jedec, capacity, offset in ((0xEF4017, 8*1024*1024, 4096),
+                                        (0xEF4018, 16*1024*1024, 4096),
+                                        (0xEF4019, 32*1024*1024, 0x1100000),
+                                        (0xEF4020, 64*1024*1024, 0x2100000)):
+            result = self.run_c("mec", "MEC1503", "00201401", f"{jedec:06X}", "auto1503", capacity, offset, 524288, 0)
+            self.assertEqual(result, ["AUTO_SPI_ROUNDTRIP_OUTSIDE_IMAGES_UNCHANGED", "CLOSE=1 RELEASED=1 HALTED=1 WDT=0"])
 
     def test_full_single_read_and_read_only_cleanup(self):
         for jedec in (0x620613, 0xEF4012):

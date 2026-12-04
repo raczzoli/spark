@@ -30,6 +30,9 @@ class MecFlashProtocol:
 
 
 class MecEC:
+    address_width = 6
+    command_prefix = "MEC"
+    sector_size = SECTOR_SIZE
     def __init__(self, bus, family, pins=(3, 2), selection=None):
         self.bus, self.model, self.pins = bus, mec_model(family), pins
         self.selection = MecSelection("dedicated") if selection is None else selection
@@ -37,6 +40,8 @@ class MecEC:
 
     def enter_and_identify(self):
         self.identity = self.protocol = None
+        if self.model.name == "MEC1503":
+            raise ValueError("MEC1503 requires automatic EC image detection.")
         validate_swd_pins(*self.pins)
         if self.selection != MecSelection("dedicated"):
             raise ValueError("This MEC profile uses the complete integrated 512 KiB flash.")
@@ -85,12 +90,13 @@ class MecEC:
 
     def prepare_destructive(self):
         self._check_protocol(self.protocol)
-        if self.bus.command("MECCHECK") != "MECCHECK OK":
+        command = f"{self.command_prefix}CHECK"
+        if self.bus.command(command) != command + " OK":
             raise TransportError("MEC session check was not acknowledged")
 
     def _read_page(self, address):
-        answer = self.bus.command(f"MECREAD {address:06X}")
-        match = re.fullmatch(r"MECREAD ([0-9A-F]{6}) ([0-9A-F]{512})", answer)
+        answer = self.bus.command(f"{self.command_prefix}READ {address:0{self.address_width}X}")
+        match = re.fullmatch(self.command_prefix + r"READ ([0-9A-F]{" + str(self.address_width) + r"}) ([0-9A-F]{512})", answer)
         if not match or int(match[1], 16) != address:
             raise TransportError(f"Invalid MEC page response at 0x{address:06X}")
         return bytes.fromhex(match[2])
@@ -106,11 +112,11 @@ class MecEC:
     def erase_flash(self, size, protocol, progress=lambda done, total: None):
         self._check_size(size)
         self._check_protocol(protocol)
-        for address in range(0, size, SECTOR_SIZE):
-            command = f"MECERASE {address:06X}"
+        for address in range(0, size, self.sector_size):
+            command = f"{self.command_prefix}ERASE {address:0{self.address_width}X}"
             if self.bus.command(command) != command + " OK":
                 raise TransportError(f"MEC erase was not acknowledged at 0x{address:06X}")
-            progress(address + SECTOR_SIZE, size)
+            progress(address + self.sector_size, size)
 
     def write_flash(self, data, protocol, progress=lambda done, total: None):
         self._check_size(len(data))
@@ -118,7 +124,7 @@ class MecEC:
         for address in range(0, len(data), PAGE_SIZE):
             page = data[address:address + PAGE_SIZE]
             if page != b"\xff" * PAGE_SIZE:
-                prefix = f"MECWRITE {address:06X}"
+                prefix = f"{self.command_prefix}WRITE {address:0{self.address_width}X}"
                 if self.bus.command(f"{prefix} {page.hex().upper()}") != prefix + " OK":
                     raise TransportError(f"MEC write was not acknowledged at 0x{address:06X}")
             progress(address + PAGE_SIZE, len(data))

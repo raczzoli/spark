@@ -1,8 +1,8 @@
 {
-  "version": "0.7.0",
-  "build_id": "521faec9e613",
-  "source_sha256": "521faec9e6134448d9f0fc26ec9f24fe2c192fb9973babc36e44f2e063aae2f7",
-  "firmware_build_id": "521faec9e613",
+  "version": "0.8.0",
+  "build_id": "656570bad337",
+  "source_sha256": "656570bad337f5e1db01d8dd91d390064e2c04c083aab4a4c03dc5e0c5cc90f2",
+  "firmware_build_id": "656570bad337",
   "boards": [
     "pico",
     "pico_w",

@@ -17,8 +17,13 @@ has its own wiring and controls.
 | Model-specific ENE wiring diagrams | Model selection, configurable GPIOs and automatic host-address discovery | Search connector references and see their Pico connections |
 | Stage progress, saved backups and operation log | Stage progress, saved backups and operation log | Controller status and cell voltages where supported |
 
-[Download Spark 0.7.0](https://github.com/raczzoli/spark/releases/tag/v0.7.0) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
+[Download Spark 0.8.0](https://github.com/raczzoli/spark/releases/tag/v0.8.0) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
 [EC wiring guide](docs/HARDWARE.md) · [Battery guide](docs/BATTERIES.md)
+
+Version 0.8.0 adds **MEC1503** with automatic EC image detection and
+**MEC1663** with a fixed 256 KiB ARC/JTAG profile. Both provide Read, Write,
+Erase and verification in the same Pico firmware. No laptop model, flash
+offset or external programming utility is required.
 
 ## Get started
 
@@ -59,7 +64,10 @@ the EC workspace.
 | ENE | KB9052QD | Read, Write, Erase |
 | ENE | KB9052QE (E0/0B) | Read, Write, Erase — 128 KiB |
 | ENE | KB9548QF2 (A0/07) | Read, Write, Erase — 160 KiB |
-| Microchip | MEC1527, MEC1727 (512 KiB integrated flash) | Read, Write, Erase |
+| Microchip | MEC1503 (automatically detected PHCM v1 EC images) | Read, Write, Erase |
+| Microchip | MEC1527 (512 KiB integrated flash) | Read, Write, Erase |
+| Microchip | MEC1663 (256 KiB internal flash, JTAG) | Read, Write, Erase |
+| Microchip | MEC1727 (512 KiB integrated flash) | Read, Write, Erase |
 | Nuvoton | NPCX4M8F, NPCX7 and NPCX9 models listed below | Read, Write, Erase |
 
 KB9052QE E0/0B identification was reported from the user target. The profile
@@ -68,9 +76,9 @@ erase/write have not been validated on this revision.
 A physical diagnostic found PXCFG clearing after four seconds while WDTCFG
 remained 83, even without flash reads. The QE entry sequence now disables
 the watchdog using FE80=48 and verifies its reset/interrupt enables are clear.
-The 500 kHz entry trial was below ENE's documented 1?8 MHz activation range;
+The 500 kHz entry trial was below ENE's documented 1–8 MHz activation range;
 the configured SPI rate remains 2 MHz. No physical EC erase/program was issued.
-All 272 automated tests passed, including simulated watchdog reset, ignored
+At that validation stage, all 272 automated tests passed, including simulated watchdog reset, ignored
 watchdog-disable writes, session diagnostics, exact single-pass command counts
 for every ENE model and one READ command per flash byte in every ENE signature.
 Earlier physical read validation on QE E0/0B: after six seconds idle with the CPU
@@ -89,24 +97,63 @@ complete image after programming. See [ITE protocol details](docs/ITE.md).
 
 ### Microchip MEC through SWD
 
-Select **Microchip**, then **MEC1527** or **MEC1727**, and connect. **Size** is
-fixed at 512 KiB. Read, Write and Erase operate on the complete integrated
-flash; Write includes erase and complete readback verification. Layout, chip
-select and EC offset are selected by the application.
+Select **Microchip**, choose the model, and connect. **Size** is detected for
+MEC1503 and fixed at 512 KiB for MEC1527/MEC1727. Write includes erase and complete readback verification. The application
+selects the flash layout automatically; there are no chip-select or offset inputs.
 
-| Model | Device ID | Accepted sub-IDs | Integrated flash | Operations |
+| Model | Device ID | Accepted sub-IDs | Image range | Operations |
 | --- | --- | --- | --- | --- |
+| MEC1503 | 0020 | 14 | One or two PHCM v1 EC images; addresses and lengths detected | Read, Write, Erase, verification |
 | MEC1527 | 0023 | 73, 74 | SST25PF040C, 512 KiB | Read, Write, Erase, verification |
 | MEC1727 | 0022 | 74, 77 | SST25PF040C, 512 KiB | Read, Write, Erase, verification |
 
-The application checks the selected EC identity, SST25PF040C JEDEC `620613`,
+**MEC1503:** the Pico locates one or two images using CRC-checked Microchip boot
+tags and PHCM v1 headers. The chip engine has no laptop-model or OEM-version
+allowlist. Image addresses, payload offsets and lengths come from the metadata;
+the user enters no offsets or sizes. Read saves the declared headers, firmware
+and authentication trailers in tag order, preserving differences between copies.
+Each image is rounded up to 4 KiB in the backup; gaps and alignment padding are
+represented as FF without exposing other flash data. Write accepts:
+
+- A backup produced by Read, or one raw PHCM v1 image.
+- A supported Lenovo EC capsule (`firmware.bin`), through a separate file adapter.
+- A flash dump with valid boot tags and PHCM v1 images; only the declared EC
+  images are extracted. There is no whole-BIOS programming mode.
+
+A single input image is copied to both detected locations only when its geometry
+matches both. Two input images retain their differences. Writes must match the
+detected payload locations, lengths and encryption format; changing the storage
+layout is not supported. Existing 256 KiB N32 images and 512 KiB two-image backups
+remain importable; their declared contents produce a 456 KiB backup in this format.
+
+Erase clears firmware and authentication trailers while retaining boot headers,
+so reconnection and restoration do not require a board-specific recovery rule.
+Boot tags, gaps and surrounding BIOS contents are preserved. Boundary sectors
+use read-modify-erase-restore with full-sector verification; power must remain
+stable until restoration completes.
+
+Discovery uses boot tags at the start of accessible flash devices. Unknown,
+ambiguous or erased headers stop automatic discovery. Auxiliary EC data or
+secondary images not described by these boot headers cannot be located from
+this metadata alone and are outside the operations. MEC1723 is not included.
+File checks validate structure and bounds, not firmware compatibility with the
+board or cryptographic signatures. A target enforcing signed firmware may
+reject modified images.
+
+MEC1503 uses the board's configured SAF flash portal when SAF is enabled, or
+direct QMSPI when it is disabled. The portal retains the board's flash configuration
+and access restrictions. Direct access accepts the documented Winbond IDs, with
+four-byte commands for 32/64 MiB devices. SWD must be accessible, flash writable,
+and the laptop host stopped. MAF access through a running host, debug unlocking,
+flash unprotection and OTP programming are not implemented.
+
+**MEC1527/MEC1727:** the application checks the selected EC identity, SST25PF040C JEDEC `620613`,
 512 KiB capacity and the complete flash range. Supply a complete 512 KiB image,
-including its boot metadata. Other MEC models and external/shared-flash regions
-are not offered by the application.
+including its boot metadata. Read, Write and Erase cover the entire integrated flash.
 
 The existing board/Boot ROM SPI routing must provide access to the integrated
 flash. The engine does not change or independently verify that pin routing.
-Active eSPI SAF ownership, ongoing SPI transfers and occupied FIFOs stop the
+For these two integrated-flash profiles, active eSPI SAF ownership, ongoing SPI transfers and occupied FIFOs stop the
 connection. Flash write protection blocks Write and Erase; automatic unprotection,
 EEPROM, OTP and security-register programming are outside these operations.
 
@@ -119,6 +166,41 @@ The same Pico firmware contains ITE, ENE, NPCX and MEC operations. OpenOCD,
 MPLAB and additional runtime packages are not required. Protocol details,
 register references and the Microchip data sheets are linked in
 [MEC implementation](docs/MEC.md).
+
+MEC1503 validation includes independent native simulations of the SAF portal,
+SRAM transfers, SPI commands, full read/erase/write/verify, region preservation,
+reconnection after Erase, protection/error handling and GUI file selection.
+The image parser was checked against synthetic images from Microchip's official
+generator (including variable payload offsets and encryption), official Lenovo
+N32HT52W/N32HT53W capsules and the supplied NM-D341 dump. Physical MEC1503 testing has not been
+performed; board SWD availability, configured flash access and electrical operation
+still need confirmation on hardware.
+
+### Microchip MEC1663 through JTAG
+
+Select **Microchip → MEC1663**. Size is fixed at **256 KiB**. Read saves the
+complete image; Write erases, programs and verifies every byte; Erase clears
+and verifies the flash. EEPROM is preserved. These operations use the same
+combined Pico firmware, with no Glasgow, OpenOCD or additional runtime packages.
+
+The selectable GPIOs default to **GP3 TMS, GP2 TCK, GP4 TDI and GP5 TDO**.
+An optional **nTRST** GPIO is driven high while connected; choose None when the
+board already provides its inactive level. The target must expose the ARC debug
+TAP. The driver checks the ARC architecture and records the actual silicon
+ID/revision; selection supplies the model, not an automatic package identification.
+Read protection stops access; write protection blocks mutations. After flash
+changes or an operation fault, the core remains halted for a board power cycle.
+
+The 256 KiB geometry is the explicitly selected implementation assumption,
+consistent with Glasgow's profile and the inspected Lenovo update payloads.
+Reports of 288 KiB remain unresolved and do not change this profile. Page erase
+does not address bytes beyond 256 KiB. Software validation covers the full
+read/erase/write/verify cycle, GPIO/TAP sequencing, protection, failures,
+reconnection and isolation from other tools. Physical MEC1663 testing has not
+been performed. See [implementation and research](docs/MEC.md#mec1663-arcjtag-engine).
+
+MEC1653 is not included. Classic ARC MEC1653 and the newer ARM MEC1653/MEC1653B
+require distinct profiles; the MEC1663 geometry is not applied to those parts.
 
 ### Nuvoton NPCX through SWD
 
@@ -194,8 +276,9 @@ keyboard connector positions. See [ENE model pinouts](docs/ENE_PINOUTS.md) and
 
 1. Select **Manufacturer** and **Model / Family**.
 2. For ITE, choose the GPIOs and flash **Size**. For ENE, Size is filled from
-   the selected model. For Nuvoton or Microchip, choose SWDIO/SWCLK GPIOs.
-   Nuvoton Size is detected during connection; Microchip Size is fixed at 512 KiB.
+   the selected model. For Nuvoton and MEC1503/MEC1527/MEC1727, choose SWDIO/SWCLK GPIOs.
+   Nuvoton and MEC1503 Size is detected during connection; MEC1527/MEC1727 use 512 KiB.
+   For MEC1663, choose the JTAG GPIOs; Size is fixed at 256 KiB.
 3. Click **Connect to EC** and follow any power-cycle prompt.
 4. Choose **Read**, **Write** or **Erase**. Write erases, programs and verifies
    the complete image; it does not create an automatic backup.
@@ -448,9 +531,16 @@ and printed pin labels do not replace the GPIO mapping for the selected task.
 
 ## Testing and feedback
 
-Release **0.7.0** (2026-12-04): **423 automated tests passed on Windows**.
+Release **0.8.0** (2026-12-04): **469 automated tests passed on Windows**.
 All ten firmware builds, UF2 metadata checks and packaged application startup
-passed. The application and firmware share build **`521faec9e613`**.
+passed. The application and firmware share the source build recorded in
+[release/build-info.json](release/build-info.json).
+
+New MEC coverage includes full 256 KiB MEC1663 read/erase/write/verify cycles,
+PIO instruction and ARC TAP sequencing, EEPROM preservation, failure handling,
+MEC1503 image discovery and surrounding flash preservation, plus regression
+checks for the existing tools. MEC1503 and MEC1663 have not been physically
+tested with Spark.
 
 The release build runs the Python host/GUI tests and native C firmware tests,
 compiles all ten Pico board profiles and checks their UF2 board/family/build

@@ -13,6 +13,8 @@
 #include "npcx.h"
 #include "mec.h"
 #include "swd.h"
+#include "mec1663.h"
+#include "arc.h"
 
 static void dispatch(char *cmd) {
     if (!strcmp(cmd,"HELLO")) { usb_puts("OK PICO_ITE_EC_PROGRAMMER 2"); return; }
@@ -23,7 +25,10 @@ static void dispatch(char *cmd) {
         return;
     }
     if (!strncmp(cmd,"SYNC ",5)) { usb_printf("SYNC %s\n", cmd+5); return; }
-    if (mec_active() && strncmp(cmd,"MEC",3) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
+    if (mec1663_active() && strncmp(cmd,"MEC16",5) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
+        usb_puts("ERR MEC16_ACTIVE"); return;
+    }
+    if (mec_active() && (strncmp(cmd,"MEC",3) || !strncmp(cmd,"MEC16",5)) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
         usb_puts("ERR MEC_ACTIVE"); return;
     }
     if (npcx_active() && strncmp(cmd,"NPCX",4) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
@@ -56,7 +61,9 @@ void usb_command(char *cmd) {
     unsigned budget = ec_command_budget(cmd);
     bus_set_deadline(budget);
     swd_set_deadline(budget);
+    arc_set_deadline(budget);
     dispatch(cmd);
     bus_set_deadline(0);
     swd_set_deadline(0);
+    arc_set_deadline(0);
 }

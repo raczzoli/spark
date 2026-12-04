@@ -66,9 +66,35 @@ static uint32_t saved_mode, saved_ctrl, saved_inten, mode;
 static bool active, core_saved, wdt_saved, sleep_saved, regs_saved, faulted, modified;
 static uint64_t touched;
 static const char *error_text;
+/* MEC1503: ROM-declared images, independent of the legacy raw-region API.
+ * Portal register definitions: Microchip MEC15xx_DFP 1.5.204, MEC1503H_L1_*.PIC.
+ * No flash configuration/protection, OTP or pinmux registers are overwritten. */
+#define SAF_BASE 0x40008000u
+#define SCRATCH 0x0011ffc0u
+static bool request_auto, automatic, portal, regions_ready, scratch_saved, portal_saved;
+static uint32_t banks[2], tag_base, scratch[16], portal_regs[4], saf_config[9];
+static const unsigned saf_offsets[9]={0x30,0x34,0x38,0x4c,0x50,0x54,0x5c,0x60,0x64};
+static uint8_t tags[12];
+static bool saf_state(void);
+static bool saf_transfer(unsigned op, uint32_t addr, uint8_t *data, unsigned n);
+static bool read_physical(uint32_t addr, uint8_t *data);
+static bool detect_images(void);
+static bool auto_erase(uint32_t addr);
+static bool auto_write(uint32_t addr, const uint8_t *data);
+static unsigned image_index(uint32_t *addr) {
+    if (identity.count==2 && *addr>=identity.image[0].span) {
+        *addr-=identity.image[0].span; return 1;
+    }
+    return 0;
+}
+static uint32_t physical(uint32_t addr) {
+    if (regions_ready) { unsigned i=image_index(&addr); return banks[i]+addr; }
+    return identity.offset+addr;
+}
 const char *mec_error(void) { return error_text ? error_text : swd_error(); }
 static bool fail(const char *s) { error_text=s; return false; }
 bool mec_active(void) { return active; }
+bool mec_auto_active(void) { return active && automatic; }
 static bool rd(unsigned reg, uint32_t *value) { return swd_read32(base+reg,value); }
 static bool wr(unsigned reg, uint32_t value) { return swd_write32(base+reg,value); }
 static bool chip_id(uint32_t *value) {
@@ -94,17 +120,24 @@ static bool ownership(void) {
     /* A halted CPU does not stop the autonomous eSPI SAF flash master. */
     if (!selected->legacy) {
         if (!swd_read32(SAF_MISC,&saf)) return false;
-        if (saf & (1u<<12)) return fail("MEC_SAF_ACTIVE");
+        if (saf & (1u<<12)) {
+            if (portal) return saf_state();
+            return fail("MEC_SAF_ACTIVE");
+        }
+        if (portal) return fail("MEC_CONFIG_CHANGED");
     }
     return true;
 }
 static bool state(void) {
     uint32_t core,soc,current_mode;
     if (!active || faulted) return fail("MEC_SESSION_INACTIVE");
-    if (!swd_read32(DHCSR,&core) || !chip_id(&soc) || !rd(MODE,&current_mode)) return false;
+    if (!swd_read32(DHCSR,&core) || !chip_id(&soc)) return false;
     if (!(core&HALTED) || (core&RESET_SEEN)) return fail("MEC_SESSION_LOST");
     if (soc!=identity.soc) return fail("MEC_ID_CHANGED");
-    if (current_mode!=mode) return fail("MEC_CONFIG_CHANGED");
+    if (!portal) {
+        if (!rd(MODE,&current_mode)) return false;
+        if (current_mode!=mode) return fail("MEC_CONFIG_CHANGED");
+    }
     if (!ownership()) return false;
     touched=time_us_64(); return true;
 }
@@ -175,24 +208,46 @@ static bool bounds(uint32_t addr, uint32_t length) {
 bool mec_check(void) {
     error_text=NULL;
     uint32_t id;
-    bool okay=state() && flash_id(&id);
-    if (okay && id!=identity.jedec) okay=fail("MEC_FLASH_CHANGED");
+    bool okay=state();
+    if (okay && !portal) {
+        okay=flash_id(&id);
+        if (okay && id!=identity.jedec) okay=fail("MEC_FLASH_CHANGED");
+    }
+    if (okay && automatic) {
+        uint8_t page[256];
+        okay=read_physical(tag_base,page);
+        if (okay && memcmp(page,tags,sizeof tags)) okay=fail("MEC_LAYOUT_CHANGED");
+    }
     return finish(okay);
 }
-static bool writable(void) {
-    if (!mec_check() || !status()) return false;
+static bool arm_write(void) {
+    if (portal) return identity.writable || fail("MEC_FLASH_PROTECTED");
+    if (!status()) return false;
     if ((identity.sr1&0x1c) || (identity.sr2&0x40) || (identity.sr3&4))
         return fail("MEC_FLASH_PROTECTED");
     if ((identity.sr1&1) || (identity.sr2&0x80)) return fail("MEC_FLASH_BUSY");
     if (!command(6,NULL,0) || !command(5,&identity.sr1,1)) return false;
     return (identity.sr1&2) ? true : fail("MEC_WRITE_ENABLE");
 }
-static bool address(uint8_t opcode, uint32_t relative, bool close) {
-    uint32_t a=identity.offset+relative;
+static bool writable(void) { return mec_check() && arm_write(); }
+static bool flash_address(uint8_t opcode, uint32_t a, bool close) {
+    if (automatic && identity.capacity>0x1000000u) {
+        uint8_t op=opcode==3 ? 0x13 : opcode==2 ? 0x12 : 0x21;
+        uint8_t bytes[5]={op,(uint8_t)(a>>24),(uint8_t)(a>>16),(uint8_t)(a>>8),(uint8_t)a};
+        return transfer(bytes,NULL,5,close);
+    }
     uint8_t bytes[4]={opcode,(uint8_t)(a>>16),(uint8_t)(a>>8),(uint8_t)a};
     return transfer(bytes,NULL,4,close);
 }
+static bool address(uint8_t opcode, uint32_t relative, bool close) {
+    return flash_address(opcode,physical(relative),close);
+}
 static bool read_page(uint32_t addr, uint8_t *data) {
+    if (portal) {
+        for (unsigned i=0;i<256;i+=64)
+            if (!saf_transfer(0,physical(addr)+i,data+i,64)) return false;
+        return true;
+    }
     if (!address(3,addr,false)) return false;
     for (unsigned i=0;i<MEC_PAGE_SIZE;i+=8)
         if (!transfer(NULL,data+i,8,i+8==MEC_PAGE_SIZE)) return false;
@@ -200,13 +255,25 @@ static bool read_page(uint32_t addr, uint8_t *data) {
 }
 bool mec_read_page(uint32_t addr, uint8_t *data) {
     error_text=NULL;
-    return finish(bounds(addr,MEC_PAGE_SIZE) && state() && read_page(addr,data) && state());
+    if (!bounds(addr,MEC_PAGE_SIZE) || !state()) return finish(false);
+    if (!automatic) return finish(read_page(addr,data) && state());
+    uint32_t rel=addr; unsigned i=image_index(&rel);
+    const mec_image *im=&identity.image[i];
+    bool needed=false;
+    for (unsigned j=0;j<256;j++) if (mec_image_owns(im,rel+j)) needed=true;
+    if (needed && !read_physical(banks[i]+rel,data)) return finish(false);
+    for (unsigned j=0;j<256;j++) if (!mec_image_owns(im,rel+j)) data[j]=255;
+    return finish(state());
 }
 bool mec_erase_sector(uint32_t addr) {
     error_text=NULL;
     if (!bounds(addr,MEC_SECTOR_SIZE) || !writable()) return finish(false);
+    if (automatic) return finish(auto_erase(addr) && state());
     modified=true;
-    if (!address(0x20,addr,true) || !ready(5000) || !state()) return finish(false);
+    if (portal) {
+        if (!saf_transfer(2,physical(addr),NULL,0)) return finish(false);
+    } else if (!address(0x20,addr,true) || !ready(5000)) return finish(false);
+    if (!state()) return finish(false);
     uint8_t page[MEC_PAGE_SIZE];
     for (unsigned p=0;p<MEC_SECTOR_SIZE;p+=MEC_PAGE_SIZE) {
         if (!read_page(addr+p,page)) return finish(false);
@@ -218,12 +285,22 @@ bool mec_erase_sector(uint32_t addr) {
 bool mec_write_page(uint32_t addr, const uint8_t *data) {
     error_text=NULL;
     if (!bounds(addr,MEC_PAGE_SIZE) || !writable()) return finish(false);
+    if (automatic) return finish(auto_write(addr,data) && state());
     modified=true;
-    if (!address(2,addr,false)) return finish(false);
-    for (unsigned i=0;i<MEC_PAGE_SIZE;i+=8)
-        if (!transfer(data+i,NULL,8,i+8==MEC_PAGE_SIZE)) return finish(false);
+    if (portal) {
+        uint8_t chunk[64];
+        for (unsigned i=0;i<256;i+=64) {
+            memcpy(chunk,data+i,64);
+            if (!saf_transfer(1,physical(addr)+i,chunk,64)) return finish(false);
+        }
+    } else {
+        if (!address(2,addr,false)) return finish(false);
+        for (unsigned i=0;i<MEC_PAGE_SIZE;i+=8)
+            if (!transfer(data+i,NULL,8,i+8==MEC_PAGE_SIZE)) return finish(false);
+        if (!ready(1000)) return finish(false);
+    }
     uint8_t verify[MEC_PAGE_SIZE];
-    if (!ready(1000) || !state() || !read_page(addr,verify)) return finish(false);
+    if (!state() || !read_page(addr,verify)) return finish(false);
     if (memcmp(data,verify,MEC_PAGE_SIZE)) return finish(fail("MEC_WRITE_VERIFY"));
     return finish(state());
 }
@@ -231,6 +308,26 @@ bool mec_close(void) {
     if (!selected) return true;
     bool okay=true;
     swd_set_deadline(1500);
+    if (portal_saved || scratch_saved) {
+        /* Never restore an SRAM buffer while an outstanding controller DMA
+         * could still access it. On failure keep the core/watchdog stopped. */
+        uint32_t busy=1; uint64_t end=time_us_64()+1000000;
+        do {
+            if (!swd_read32(SAF_BASE+0x44,&busy)) { okay=false; break; }
+        } while ((busy&1) && time_us_64()<end);
+        if (busy&1) okay=false;
+        if (okay && scratch_saved) {
+            for (unsigned i=0;i<16;i++)
+                if (!swd_write32(SCRATCH+4*i,scratch[i])) { okay=false; break; }
+        }
+        if (okay && portal_saved) {
+            okay=swd_write32(SAF_BASE+0x28,0x1ff) &&
+                 swd_write32(SAF_BASE+0x18,portal_regs[0]) &&
+                 swd_write32(SAF_BASE+0x1c,portal_regs[1]) &&
+                 swd_write32(SAF_BASE+0x24,portal_regs[2]) &&
+                 swd_write32(SAF_BASE+0x2c,portal_regs[3]);
+        }
+    }
     if (regs_saved) {
         /* Stop with CLOSE, then discard a partial FIFO; never replay data. */
         okay=wr(CTRL,CLOSE) && wr(EXE,2) && wr(EXE,4);
@@ -249,12 +346,14 @@ bool mec_close(void) {
     }
     swd_close(); swd_set_deadline(0);
     active=core_saved=wdt_saved=sleep_saved=regs_saved=faulted=modified=false;
+    automatic=portal=regions_ready=scratch_saved=portal_saved=false;
     selected=NULL; return okay;
 }
 bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
               uint32_t offset, uint32_t size, mec_identity *out) {
     error_text=NULL; memset(out,0,sizeof *out);
     if (selected) return fail("MEC_ALREADY_OPEN");
+    automatic=request_auto;
     for (unsigned i=0;i<sizeof profiles/sizeof profiles[0];i++)
         if (!strcmp(profiles[i].name,model)) selected=&profiles[i];
     if (!selected) return fail("MEC_MODEL");
@@ -270,6 +369,14 @@ bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
     if (!swd_read32(CPUID,&value) || !chip_id(&identity.soc)) goto failed;
     if ((value&0xff0ffff0)!=0x410fc240) { fail("MEC_CPU"); goto failed; }
     if (!matches(identity.soc)) { fail("MEC_MODEL_ID"); goto failed; }
+    if (automatic) {
+        if (!swd_read32(SAF_MISC,&value)) goto failed;
+        portal=!!(value&(1u<<12));
+        if (portal) {
+            for (unsigned i=0;i<9;i++)
+                if (!swd_read32(SAF_BASE+saf_offsets[i],&saf_config[i])) goto failed;
+        }
+    }
     if (!ownership() || !swd_read32(DHCSR,&saved_core)) goto failed;
     core_saved=true;
     if (!swd_write32(DHCSR,0xa05f0003)) goto failed;
@@ -283,6 +390,28 @@ bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
     wdt_saved=true;
     if (!swd_write32(wdt,saved_wdt&~1u) || !swd_read32(wdt,&value)) goto failed;
     if (value&1) { fail("MEC_WATCHDOG"); goto failed; }
+    if (portal) {
+        if (saf_config[0]>=0x8000000u || saf_config[0]<0xfffffu ||
+            ((saf_config[0]+1)&4095u) || !saf_config[1] || (saf_config[1]&4095u)) {
+            fail("MEC_SAF_GEOMETRY"); goto failed;
+        }
+        identity.capacity=saf_config[0]+1;
+        identity.size=identity.capacity;
+        if (!swd_read32(SAF_BASE+0x44,&value)) goto failed;
+        if (value&1) { fail("MEC_SAF_BUSY"); goto failed; }
+        if (!swd_read32(SAF_BASE+0x18,&portal_regs[0]) ||
+            !swd_read32(SAF_BASE+0x1c,&portal_regs[1]) ||
+            !swd_read32(SAF_BASE+0x24,&portal_regs[2]) ||
+            !swd_read32(SAF_BASE+0x2c,&portal_regs[3]) ||
+            !swd_read32(SAF_BASE+0x28,&value)) goto failed;
+        if ((value&1) && (portal_regs[3]&1)) { fail("MEC_SAF_PENDING_IRQ"); goto failed; }
+        for (unsigned i=0;i<16;i++) if (!swd_read32(SCRATCH+i*4,&scratch[i])) goto failed;
+        scratch_saved=portal_saved=true;
+        if (!swd_write32(SAF_BASE+0x2c,0)) goto failed;
+        active=true;
+        if (!detect_images() || !state()) goto failed;
+        *out=identity; return true;
+    }
     if (!swd_read32(SLEEP4,&saved_sleep)) goto failed;
     sleep_saved=true;
     if (!swd_write32(SLEEP4,saved_sleep&~(1u<<8)) ||
@@ -301,6 +430,8 @@ bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
     if (identity.jedec==0x620613) identity.capacity=512*1024;
     else if (identity.jedec>=0xef4012 && identity.jedec<=0xef4018)
         identity.capacity=1u<<(identity.jedec&255);
+    else if (automatic && (identity.jedec==0xef4019 || identity.jedec==0xef4020))
+        identity.capacity=identity.jedec==0xef4019 ? 0x2000000u : 0x4000000u;
     else { fail("MEC_FLASH_ID"); goto failed; }
     identity.cs=(uint8_t)cs; identity.offset=offset; identity.size=size?size:identity.capacity;
     if (identity.size>identity.capacity || offset>identity.capacity-identity.size) {
@@ -309,6 +440,7 @@ bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
     if (!status()) goto failed;
     if ((identity.sr1&1) || (identity.sr2&0x80)) { fail("MEC_FLASH_BUSY"); goto failed; }
     active=true;
+    if (automatic && !detect_images()) goto failed;
     if (!state()) goto failed;
     *out=identity; return true;
 failed:;
@@ -320,4 +452,218 @@ failed:;
 }
 void mec_tick(void) {
     if (active && time_us_64()-touched>30000000) (void)mec_close();
+}
+
+static bool saf_state(void) {
+    uint32_t v;
+    for (unsigned i=0;i<9;i++) {
+        if (!swd_read32(SAF_BASE+saf_offsets[i],&v)) return false;
+        if (v!=saf_config[i]) return fail("MEC_CONFIG_CHANGED");
+    }
+    return true;
+}
+static bool saf_transfer(unsigned op, uint32_t addr, uint8_t *data, unsigned n) {
+    uint32_t amount=op==2 ? 4096u : n, v;
+    if (op>2 || !amount || (op!=2 && (n>64 || !data)) ||
+        addr>identity.capacity || amount>identity.capacity-addr ||
+        (addr&4095u)+amount>4096u || (op==2 && (addr&4095u)))
+        return fail("MEC_RANGE");
+    if (!saf_state() || !swd_read32(SAF_BASE+0x44,&v)) return false;
+    if (v&1) return fail("MEC_SAF_BUSY");
+    if (op==1) {
+        for (unsigned i=0;i<n;i+=4) {
+            v=0;
+            for (unsigned j=0;j<4 && i+j<n;j++) v|=(uint32_t)data[i+j]<<(8*j);
+            if (!swd_write32(SCRATCH+i,v)) return false;
+        }
+    }
+    if (!swd_write32(SAF_BASE+0x28,0x1ff) ||
+        !swd_write32(SAF_BASE+0x1c,addr) || !swd_write32(SAF_BASE+0x24,SCRATCH) ||
+        !swd_write32(SAF_BASE+0x18,0x0au|(op<<8)|(n<<24)) ||
+        !swd_write32(SAF_BASE+0x20,1)) return false;
+    uint64_t end=time_us_64()+5000000;
+    do {
+        if (!swd_read32(SAF_BASE+0x28,&v)) return false;
+        if (v&0x1fcu) {
+            if (v&0x10) return fail("MEC_SAF_ACCESS_DENIED");
+            if (v&4) return fail("MEC_FLASH_TIMEOUT");
+            return fail("MEC_SAF_ERROR");
+        }
+        if (v&1) break;
+        if (time_us_64()>=end) return fail("MEC_SAF_TIMEOUT");
+        sleep_us(100);
+    } while (true);
+    if (!swd_read32(SAF_BASE+0x44,&v)) return false;
+    if (v&1) return fail("MEC_SAF_BUSY");
+    if (op==0) {
+        for (unsigned i=0;i<n;i+=4) {
+            if (!swd_read32(SCRATCH+i,&v)) return false;
+            for (unsigned j=0;j<4 && i+j<n;j++) data[i+j]=(uint8_t)(v>>(j*8));
+        }
+    }
+    touched=time_us_64();
+    return true;
+}
+static bool read_physical(uint32_t addr, uint8_t *data) {
+    if (addr>identity.capacity || 256u>identity.capacity-addr) return fail("MEC_RANGE");
+    bool old_regions=regions_ready;
+    uint32_t old_offset=identity.offset;
+    regions_ready=false; identity.offset=0;
+    bool okay=read_page(addr,data);
+    regions_ready=old_regions; identity.offset=old_offset;
+    return okay;
+}
+static uint8_t tag_crc(const uint8_t *b) {
+    unsigned c=0;
+    for (unsigned i=0;i<3;i++) {
+        c^=b[i];
+        for (unsigned j=0;j<8;j++) c=((c<<1)^((c&128)?7:0))&255;
+    }
+    return (uint8_t)(c^0x55);
+}
+static bool all_ff(const uint8_t *b,unsigned n) {
+    for (unsigned i=0;i<n;i++) if (b[i]!=255) return false;
+    return true;
+}
+static bool detect_images(void) {
+    unsigned found=0;
+    uint32_t candidates[2]={0,portal?saf_config[1]:identity.capacity};
+    uint32_t detected[2]={0,0};
+    uint8_t page[256], header[256];
+    for (unsigned k=0;k<2;k++) {
+        uint32_t start=candidates[k], end=(k==0 && candidates[1]<identity.capacity)?candidates[1]:identity.capacity;
+        if (start>=end || end-start<4096u) continue;
+        if (!read_physical(start,page)) return false;
+        bool valid=true;
+        unsigned count=0;
+        uint32_t positions[2]={0,0}; mec_image images[2]={{0},{0}};
+        for (unsigned i=0;i<2;i++) {
+            const uint8_t *tag=page+4*i;
+            if (tag_crc(tag)!=tag[3]) continue; /* absent/invalid redundant tag */
+            uint32_t p=(mec_le32(tag)&0xffffffu)<<8;
+            if (count && p==positions[0]) continue; /* both tags may select one image */
+            if (p<256 || p>=end-start || 256u>end-start-p) { valid=false; break; }
+            if (!read_physical(start+p,header)) return false;
+            if (all_ff(header,256)) continue; /* unused slot, extent unknown */
+            if (!mec_image_parse(header,end-start-p,&images[count])) { valid=false; break; }
+            positions[count++]=p;
+        }
+        if (!valid || !count) continue;
+        if (count==2 && (positions[0]<positions[1] ? positions[0]+images[0].end>positions[1] :
+                        positions[1]+images[1].end>positions[0])) continue;
+        if (++found>1) return fail("MEC_LAYOUT_AMBIGUOUS");
+        for (unsigned i=0;i<count;i++) detected[i]=start+positions[i];
+        identity.count=count; memcpy(identity.image,images,sizeof images);
+        tag_base=start; memcpy(tags,page,12);
+    }
+    if (!found) return fail("MEC_IMAGES_NOT_FOUND");
+    memcpy(banks,detected,sizeof banks);
+    identity.bank[0]=banks[0]; identity.bank[1]=banks[1];
+    identity.offset=banks[0]; identity.size=identity.image[0].span+identity.image[1].span; identity.saf=portal;
+    if (portal) {
+        unsigned cs=tag_base>=saf_config[1]?1:0;
+        uint32_t op=saf_config[4+3*cs];
+        identity.writable=(op&255) && (op>>24) && (saf_config[3+3*cs]&255);
+    } else identity.writable=!((identity.sr1&0x1d)||(identity.sr2&0xc0)||(identity.sr3&4));
+    regions_ready=true;
+    return true;
+}
+/* Preserve every byte outside the declared header/payload. A NOR erase is
+ * sector-sized, so boundary sectors are saved, rewritten and fully verified.
+ * Erase retains boot headers: no guessed board-specific recovery addresses. */
+static uint8_t sector_buffer[MEC_SECTOR_SIZE];
+static bool program_physical(uint32_t addr,const uint8_t *data) {
+    if (!state() || !arm_write()) return false;
+    if (portal) {
+        uint8_t chunk[64];
+        for (unsigned i=0;i<256;i+=64) {
+            memcpy(chunk,data+i,64);
+            if (!saf_transfer(1,addr+i,chunk,64)) return false;
+        }
+        return true;
+    }
+    if (!flash_address(2,addr,false)) return false;
+    for (unsigned i=0;i<256;i+=8)
+        if (!transfer(data+i,NULL,8,i+8==256)) return false;
+    return ready(1000);
+}
+static bool rewrite_sector(uint32_t addr,uint32_t first,uint32_t last,const uint8_t *data) {
+    uint8_t verify[256];
+    if ((addr&4095u) || first<addr || last>addr+4096 || first>=last ||
+        addr>identity.capacity-4096) return fail("MEC_RANGE");
+    bool changed=false;
+    for (unsigned p=0;p<4096;p+=256)
+        if (!read_physical(addr+p,sector_buffer+p)) return false;
+    for (uint32_t a=first;a<last;a++) {
+        uint8_t next=data?data[a-first]:255;
+        if (sector_buffer[a-addr]!=next) changed=true;
+        sector_buffer[a-addr]=next;
+    }
+    if (!changed) return true;
+    if (!state() || !arm_write()) return false;
+    modified=true;
+    if (portal) {
+        if (!saf_transfer(2,addr,NULL,0)) return false;
+    } else if (!flash_address(0x20,addr,true) || !ready(5000)) return false;
+    for (unsigned p=0;p<4096;p+=256) {
+        if (!read_physical(addr+p,verify)) return false;
+        if (!all_ff(verify,256)) return fail("MEC_ERASE_VERIFY");
+    }
+    for (unsigned p=0;p<4096;p+=256)
+        if (!all_ff(sector_buffer+p,256) && !program_physical(addr+p,sector_buffer+p)) return false;
+    for (unsigned p=0;p<4096;p+=256) {
+        if (!read_physical(addr+p,verify)) return false;
+        if (memcmp(verify,sector_buffer+p,256)) return fail("MEC_WRITE_VERIFY");
+    }
+    return state();
+}
+static bool auto_erase(uint32_t addr) {
+    unsigned i=image_index(&addr); const mec_image *im=&identity.image[i];
+    uint32_t first=addr>im->payload?addr:im->payload;
+    uint32_t last=addr+4096<im->end?addr+4096:im->end;
+    modified=true;
+    if (first>=last) return true;
+    first+=banks[i]; last+=banks[i];
+    while (first<last) {
+        uint32_t sector=first&~4095u, end=sector+4096;
+        if (end>last) end=last;
+        if (!rewrite_sector(sector,first,end,NULL)) return false;
+        first=end;
+    }
+    return true;
+}
+static bool auto_write(uint32_t addr,const uint8_t *data) {
+    unsigned i=image_index(&addr); const mec_image *im=&identity.image[i];
+    if (!addr) {
+        mec_image incoming;
+        if (!mec_image_parse(data,identity.capacity-banks[i],&incoming) ||
+            incoming.payload!=im->payload || incoming.length!=im->length || incoming.end!=im->end)
+            return fail("MEC_IMAGE_LAYOUT_CHANGED");
+    }
+    uint8_t current[256], wanted[256];
+    bool any=false;
+    for (unsigned j=0;j<256;j++) {
+        if (mec_image_owns(im,addr+j)) any=true;
+        else if (data[j]!=255) return fail("MEC_IMAGE_PADDING");
+    }
+    if (!any) return true;
+    uint32_t physical_addr=banks[i]+addr;
+    if (!read_physical(physical_addr,current)) return false;
+    bool changed=false, erase=false;
+    for (unsigned j=0;j<256;j++) {
+        wanted[j]=mec_image_owns(im,addr+j)?data[j]:current[j];
+        if (wanted[j]!=current[j]) changed=true;
+        if ((current[j]&wanted[j])!=wanted[j]) erase=true;
+    }
+    if (!changed) return true;
+    modified=true;
+    if (erase) return rewrite_sector(physical_addr&~4095u,physical_addr,physical_addr+256,wanted);
+    if (!program_physical(physical_addr,wanted) || !read_physical(physical_addr,current)) return false;
+    return !memcmp(current,wanted,256) || fail("MEC_WRITE_VERIFY");
+}
+bool mec_open_auto1503(unsigned dio,unsigned clk,mec_identity *out) {
+    request_auto=true;
+    bool okay=mec_open("MEC1503",dio,clk,0,0,0,out);
+    request_auto=false;
+    return okay;
 }

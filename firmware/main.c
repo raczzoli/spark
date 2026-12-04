@@ -8,6 +8,7 @@
 #include "line_reader.h"
 #include "npcx.h"
 #include "mec.h"
+#include "mec1663.h"
 #include <stdio.h>
 static command_buffer input;
 int main(void) {
@@ -18,7 +19,8 @@ int main(void) {
         int ready = command_feed(&input,c);
         if (ready > 0) usb_command(input.text);
         else if (ready < 0) {
-            if (mec_active()) (void)mec_close();
+            if (mec1663_active()) (void)mec1663_close();
+            else if (mec_active()) (void)mec_close();
             else if (npcx_active()) (void)npcx_close();
             else release_bus();
             puts("ERR LINE_TOO_LONG");

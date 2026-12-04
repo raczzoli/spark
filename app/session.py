@@ -6,6 +6,8 @@ import time
 from .transport import TransportError
 from .npcx import NpcxEC
 from .mec import MecEC
+from .mec1503 import Mec1503EC
+from .mec1663 import Mec1663EC
 
 
 def validate_ite_pins(sda, scl):
@@ -22,7 +24,7 @@ class DeviceSession:
         self.status, self.power_cycle_needed = status, power_cycle_needed
         self.bus = self.ec = None
         self.ene = getattr(profile, "transport", "ite") == "ene_edi"
-        self.mec = getattr(profile, "transport", "ite") == "mec_swd"
+        self.mec = getattr(profile, "transport", "ite") in ("mec_swd", "mec_jtag")
         self.npcx = getattr(profile, "transport", "ite") == "npcx_swd"
 
     @staticmethod
@@ -33,8 +35,11 @@ class DeviceSession:
         self.bus = self.bus_factory(self.port, timeout=5)
         if hasattr(self.bus, "capabilities"):
             self.bus.capabilities()
-        if self.mec:
-            self.ec = MecEC(self.bus, family=self.profile.name, pins=self.pins, selection=self.profile.mec_selection)
+        if getattr(self.profile, "transport", "ite") == "mec_jtag":
+            self.ec = Mec1663EC(self.bus, family=self.profile.name, pins=self.pins)
+        elif self.mec:
+            factory = Mec1503EC if self.profile.name == "MEC1503" else MecEC
+            self.ec = factory(self.bus, family=self.profile.name, pins=self.pins, selection=self.profile.mec_selection)
         elif self.npcx:
             self.ec = NpcxEC(self.bus, family=self.profile.name, pins=self.pins)
         elif self.ene:

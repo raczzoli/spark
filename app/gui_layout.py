@@ -187,6 +187,23 @@ def build_layout(w):
     field(row, "Size", w.flash_size)
     row.addStretch(1)
     target.addLayout(row)
+    w.jtag_fields = QWidget()
+    jtag_row = QHBoxLayout(w.jtag_fields)
+    jtag_row.setContentsMargins(0, 0, 0, 0)
+    for name, title, value in (("jtms", "TMS", 3), ("jtck", "TCK", 2),
+                               ("jtdi", "TDI", 4), ("jtdo", "TDO", 5), ("jtrst", "nTRST", -1)):
+        spin = QSpinBox()
+        spin.setRange(-1 if name == "jtrst" else 0, 28)
+        if name == "jtrst":
+            spin.setSpecialValueText("None")
+        spin.setValue(value)
+        spin.setFixedSize(90, 40)
+        spin.setToolTip(f"Pico GPIO connected to EC {title}")
+        setattr(w, name, spin)
+        field(jtag_row, title, spin)
+    jtag_row.addStretch(1)
+    target.addWidget(w.jtag_fields)
+    w.jtag_fields.hide()
     w.ene_wiring = QLabel()
     w.ene_wiring.setAlignment(Qt.AlignmentFlag.AlignCenter)
     w.ene_wiring.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse |

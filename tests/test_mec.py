@@ -13,9 +13,11 @@ from app.operations import Worker
 from app.npcx_models import validate_swd_pins
 from app.transport import TransportError
 
+INTEGRATED_MODELS = tuple(m for m in MEC_MODELS if m.name != "MEC1503")
+
 
 class MecBus:
-    def __init__(self, model=MEC_MODELS[0], size=None):
+    def __init__(self, model=INTEGRATED_MODELS[0], size=None):
         self.model = model
         self.size = size or 512*1024
         self.capacity = 512*1024
@@ -90,10 +92,13 @@ class MecHostTests(unittest.TestCase):
     def test_catalog_sorted_and_every_profile_has_all_operations(self):
         families = FAMILIES_BY_MANUFACTURER["Microchip"]
         self.assertEqual([p.name for p in families], sorted(p.name for p in families))
-        self.assertEqual([p.name for p in families], ["MEC1527", "MEC1727"])
-        self.assertTrue(all(p.fixed_flash_size == 524288 for p in families))
-        self.assertTrue(all(p.mec_selection == MecSelection("dedicated") for p in families))
-        for model in MEC_MODELS:
+        self.assertEqual([p.name for p in families], ["MEC1503", "MEC1527", "MEC1663", "MEC1727"])
+        self.assertIsNone(families[0].fixed_flash_size)
+        self.assertTrue(families[0].detected_flash_size)
+        self.assertTrue(all(p.fixed_flash_size == (262144 if p.name == "MEC1663" else 524288) for p in families[1:]))
+        self.assertEqual(families[0].mec_selection, MecSelection("auto"))
+        self.assertTrue(all(p.mec_selection == MecSelection("dedicated") for p in families[1:] if p.transport == "mec_swd"))
+        for model in INTEGRATED_MODELS:
             bus, ec = self.connect(MecBus(model))
             image = bytes(range(256)) * (bus.size // 256)
             ec.prepare_destructive()
@@ -109,7 +114,7 @@ class MecHostTests(unittest.TestCase):
         return bus, ec
 
     def test_profiles_match_explicit_model_identity(self):
-        for model in MEC_MODELS:
+        for model in INTEGRATED_MODELS:
             bus, ec = self.connect(MecBus(model))
             self.assertEqual(ec.protocol.size, 524288)
             self.assertEqual(ec.identity, (bus.soc, bus.jedec))

@@ -136,6 +136,7 @@ def main():
     shutil.copy2(ROOT / "docs/BATTERIES.md", output / "Battery-Guide.md")
     if not args.app_only:
         shutil.copy2(ROOT / "docs/licenses/Chromium-OS-EC-BSD.txt", firmware_licenses)
+        shutil.copy2(ROOT / "docs/licenses/Glasgow-0BSD.txt", firmware_licenses)
         shutil.copy2(args.sdk / "LICENSE.TXT", firmware_licenses / "Raspberry-Pi-Pico-SDK.txt")
         shutil.copy2(args.sdk / "lib/tinyusb/LICENSE", firmware_licenses / "TinyUSB-MIT.txt")
     if not args.firmware_only:
@@ -186,17 +187,23 @@ def main():
         "Physical pin numbers are shown only for the standard 40-pin Pico footprint.\n"
         "TI bq40z50-R3 access profile needs the battery's own keys.\n"
         "ID 4555 / firmware 0003 supports read-only diagnostics; no service commands.\n"
-        "EC Read uses one pass over the selected range; no automatic duplicate reads.\n"
+        "EC Read uses one pass over the selected range; MEC1663 checks repeated word samples for read glitches.\n"
         "Write erases, programs and verifies; no automatic backup.\n"
         "ITE IT51xx/IT55xx/IT8xxx: Read, Write, Erase; Write verifies the complete image.\n"
         "Size: numeric/manual for ITE (64/128/192/256/384/512/1024 KiB); automatic and locked for ENE.\n"
         "ENE: GP2 CLK, GP3 DI, GP4 DO, GP5 CS, common GND; confirm target strap/pins.\n"
         "ENE models: KB9012QF, KB9022Q, KB9028Q, KB902FQ C, KB9052QD, KB9052QE (128 KiB).\n"
         "KB9548QF2 A0/07: 160 KiB, model-specific EDI wiring.\n"
-        "Microchip MEC: MEC1527 and MEC1727; Read, Write, Erase and verification of their complete integrated flash.\n"
-        "MEC Size is fixed at 512 KiB; the application verifies SST25PF040C identity. No manual layout, CS or offset selection.\n"
-        "MEC uses existing board SPI routing; SWD must be enabled and other flash users stopped. Active eSPI SAF is rejected.\n"
-        "MEC defaults: GP3 SWDIO, GP2 SWCLK, common GND; target powered by its board. No OpenOCD/MPLAB installation.\n"
+        "Microchip MEC1503: automatic detection, Read, Write, Erase and verification of one or two PHCM v1 EC images, independent of laptop model.\n"
+        "MEC1503 Size comes from boot metadata. Write accepts a Read backup, a PHCM v1 image, a supported Lenovo EC capsule or a valid tagged flash dump, matching the detected image geometry.\n"
+        "MEC1503 Erase retains boot headers and clears firmware/trailers. Boundary sectors are restored and verified to preserve other flash contents. Uses configured SAF or direct SPI.\n"
+        "Only ROM-declared EC images are included; unknown layouts or auxiliary data outside those images are not inferred. No whole-BIOS mode.\n"
+        "MEC1527 and MEC1727: Read, Write, Erase and verification of complete integrated SST25PF040C flash. Active SAF is rejected for these profiles.\n"
+        "MEC1527/MEC1727 Size is fixed at 512 KiB. No manual layout, CS or offset selection.\n"
+        "MEC1663: fixed 256 KiB internal flash, Read/Write/Erase and complete verification through ARC/JTAG. EEPROM preserved.\n"
+        "MEC1663 defaults: GP3 TMS, GP2 TCK, GP4 TDI, GP5 TDO; optional nTRST. Select GPIOs in the application.\n"
+        "SWD MEC models use existing board flash routing; SWD must be enabled and other flash users stopped. No unlocking or automatic unprotection.\n"
+        "SWD MEC defaults: GP3 SWDIO, GP2 SWCLK, common GND; target powered by its board. No OpenOCD/MPLAB installation.\n"
         "Other MEC models are excluded from the application catalog pending complete storage/access profiles. See README.\n"
         "Nuvoton NPCX: SWD read, sector erase, page program and full verification in the same Pico firmware.\n"
         "Select the model; flash capacity is detected from JEDEC ID. No OpenOCD installation required.\n"

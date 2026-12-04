@@ -8,6 +8,7 @@ import gc
 import unittest
 import tempfile
 from pathlib import Path
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch, Mock
 from PySide6.QtCore import QSettings, QThread, Qt
@@ -18,11 +19,45 @@ from app.ene import EneFlashProtocol
 
 
 class GuiLifecycleTests(unittest.TestCase):
+    def test_mec1503_automatic_two_copy_flow_and_file_validation(self):
+        from app.mec1503 import Mec1503Protocol
+        from test_mec1503 import ec_image, DEFAULT_LAYOUT
+        w = self.window
+        w.manufacturer.setCurrentText("Microchip")
+        w.model.setCurrentText("MEC1503")
+        identity = (0x00201401, 123)
+        protocol = Mec1503Protocol(identity, 32*1024*1024, (0x1000, 0xc0000), "SAF", (DEFAULT_LAYOUT,)*2)
+        w.on_finished("connect", (identity, False, protocol))
+        self.assertEqual(w.flash_size.value(), 456)
+        self.assertFalse(w.flash_size.isEnabled())
+        self.assertIn("2 EC image(s)", w.identity_details.text())
+        self.assertNotIn("JEDEC", w.identity_details.text())
+        self.assertTrue(w.read.isEnabled() and w.write.isEnabled() and w.erase.isEnabled())
+        path = Path(self.temp.name)/"ec.bin"
+        path.write_bytes(ec_image())
+        with patch("app.gui.QFileDialog.getOpenFileName", return_value=(str(path), "")), \
+                patch("app.gui.QMessageBox.question", return_value=QMessageBox.StandardButton.No) as confirm, \
+                patch("app.gui.QMessageBox.critical") as error, patch("app.gui.Worker") as worker:
+            w.start("write")
+            error.assert_not_called()
+            confirm.assert_called_once()
+            self.assertIn("2 detected EC image(s)", confirm.call_args.args[2])
+            worker.assert_not_called()
+            confirm.reset_mock()
+            path.write_bytes(b"not an EC image")
+            w.start("write")
+            error.assert_called_once()
+            confirm.assert_not_called()
+            worker.assert_not_called()
+        w.on_finished("connect", (identity, False, replace(protocol, writable=False)))
+        self.assertTrue(w.read.isEnabled())
+        self.assertFalse(w.write.isEnabled() or w.erase.isEnabled())
+
     def test_mec_catalog_uses_fixed_integrated_flash_without_region_inputs(self):
         from app.mec import MecFlashProtocol
         w = self.window
         w.manufacturer.setCurrentText("Microchip")
-        self.assertEqual([w.model.itemText(i) for i in range(w.model.count())], ["MEC1527", "MEC1727"])
+        self.assertEqual([w.model.itemText(i) for i in range(w.model.count())], ["MEC1503", "MEC1527", "MEC1663", "MEC1727"])
         w.model.setCurrentText("MEC1527")
         self.assertEqual((w.sda_label.text(), w.scl_label.text()), ("SWDIO", "SWCLK"))
         self.assertTrue(w.detect.isEnabled())
@@ -43,6 +78,41 @@ class GuiLifecycleTests(unittest.TestCase):
         w.model.setCurrentText("IT8xxx")
         self.assertEqual(w.flash_size.value(), 256)
         self.assertTrue(w.flash_size.isEnabled())
+
+    def test_mec1663_jtag_controls_fixed_size_and_pin_invalidation(self):
+        from app.mec1663 import Mec1663Protocol
+        w = self.window
+        w.manufacturer.setCurrentText("Microchip")
+        w.model.setCurrentText("MEC1663")
+        self.assertFalse(w.jtag_fields.isHidden())
+        self.assertTrue(w.sda_field.isHidden() and w.scl_field.isHidden())
+        self.assertEqual(w.ec_pins(), (3, 2, 4, 5, -1))
+        self.assertEqual(w.flash_size.value(), 256)
+        self.assertFalse(w.flash_size.isEnabled())
+        identity = (0x0142, 0x200024B1)
+        w.on_finished("connect", (identity, False, Mec1663Protocol(identity)))
+        self.assertTrue(w.read.isEnabled() and w.write.isEnabled() and w.erase.isEnabled())
+        self.assertIn("ARC TAP", w.identity_details.text())
+        self.assertNotIn("JEDEC", w.identity_details.text())
+        self.assertFalse(w.keepalive.isActive())
+        w.pending_read, w.pending_identity = b"\xff" * 262144, identity
+        with patch("app.gui.QFileDialog.getSaveFileName", return_value=("", "")) as save:
+            w.save_read()
+            self.assertTrue(Path(save.call_args.args[2]).name.startswith("Microchip-MEC1663-"))
+        w.pending_read = w.pending_identity = None
+        w.jtdi.setValue(8)
+        self.assertIsNone(w.connected_identity)
+        self.assertFalse(w.read.isEnabled() or w.write.isEnabled() or w.erase.isEnabled())
+        w.jtrst.setValue(8)
+        with patch("app.gui.QMessageBox.information") as message, patch("app.gui.Worker") as worker:
+            w.start("connect")
+            message.assert_called_once()
+            worker.assert_not_called()
+        w.model.setCurrentText("MEC1527")
+        self.assertTrue(w.jtag_fields.isHidden())
+        self.assertFalse(w.sda_field.isHidden() or w.scl_field.isHidden())
+        self.assertEqual(w.ec_pins(), (3, 2))
+        self.assertEqual(w.flash_size.value(), 512)
 
     def test_mec_fixed_size_survives_disconnect_and_protection_blocks_writes(self):
         from app.mec import MecFlashProtocol

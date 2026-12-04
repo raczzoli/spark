@@ -23,7 +23,7 @@ class NativeNpcxTests(unittest.TestCase):
         sources = {
             "swd": ["tests/native/swd_harness.c", "firmware/swd.c"],
             "npcx": ["tests/native/npcx_harness.c", "firmware/npcx.c", "firmware/npcx_commands.c",
-                     "firmware/mec.c", "firmware/mec_commands.c", "firmware/ec_commands.c", "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c"],
+                     "firmware/mec.c", "firmware/mec_commands.c", "firmware/ec_commands.c", "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c", "tests/native/mec1663_stub.c"],
         }
         for name, files in sources.items():
             exe = Path(cls.temp.name) / (name + ".exe")

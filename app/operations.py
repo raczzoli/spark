@@ -11,6 +11,7 @@ from .ene import EneEC
 from .session import DeviceSession
 from .transport import TransportError
 from .ec_transport import ECTransport
+from .mec_image import prepare_mec1503_image, parse_mec1503_file
 
 READ_SIZES = FLASH_SIZES
 
@@ -38,6 +39,8 @@ class Worker(QObject):
         self.expected_identity, self.image_path, self.read_size = expected_identity, image_path, read_size
 
     def programming_label(self, bus, protocol, ene):
+        if protocol.program_method == "mec1663_page":
+            return "Programming Microchip flash through JTAG..."
         if protocol.program_method == "mec_page":
             return "Programming Microchip flash through SWD..."
         if protocol.program_method == "npcx_page":
@@ -75,6 +78,8 @@ class Worker(QObject):
         session = DeviceSession(self.port, self.pins, self.profile, ECTransport,
                                 ECProbe, EneEC, self.status.emit, self.power_cycle_needed.emit)
         destructive_started = False
+        auto_mec1503 = (getattr(self.profile, "transport", None) == "mec_swd" and
+                        getattr(self.profile, "name", None) == "MEC1503")
         result = error = cleanup_error = None
         try:
             if self.action == "keepalive":
@@ -87,7 +92,9 @@ class Worker(QObject):
                     resolve_read_size(self.read_size, self.profile)
                 if self.action == "write":
                     image = Path(self.image_path).read_bytes()
-                    if len(image) != self.read_size:
+                    if auto_mec1503:
+                        parse_mec1503_file(image)
+                    elif len(image) != self.read_size:
                         raise RuntimeError(f"Image must be {self.read_size} bytes")
                 identity = session.connect(self.action)
                 bus, ec = session.bus, session.ec
@@ -113,7 +120,10 @@ class Worker(QObject):
                 elif self.action == "read":
                     if not self.profile.read_protocol:
                         raise RuntimeError("Read is unavailable for this family")
-                    self.status.emit(f"Reading {self.read_size // 1024} KiB from address 0...")
+                    if auto_mec1503:
+                        self.status.emit(f"Reading the detected EC images ({self.read_size // 1024} KiB)...")
+                    else:
+                        self.status.emit(f"Reading {self.read_size // 1024} KiB from address 0...")
                     data = self.stage("Read", lambda: ec.read_flash(
                         self.read_size, self.report_progress))
                     result = identity, data
@@ -121,6 +131,10 @@ class Worker(QObject):
                     if not self.profile.read_protocol:
                         raise RuntimeError("Flash operations are unavailable for this family")
                     protocol = ec.flash_protocol(identity)
+                    if auto_mec1503 and image is not None:
+                        image = prepare_mec1503_image(image, protocol.layouts)
+                        if len(image) != self.read_size:
+                            raise RuntimeError("The EC image size changed; reconnect before writing.")
                     # Finish all preparation before the first erase command.
                     label = self.programming_label(bus, protocol, session.ene) if image is not None else None
                     session.prepare_destructive()

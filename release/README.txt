@@ -1,4 +1,4 @@
-Spark - EC Programmer + PD Controller + Battery Analyzer 0.7.0 / 521faec9e613
+Spark - EC Programmer + PD Controller + Battery Analyzer 0.8.0 / 656570bad337
 
 Automated tests passed. See docs/ENE.md for protocol details.
 Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.
@@ -18,17 +18,23 @@ Default battery pins: GP7 DATA, GP9 CLOCK, common GND; battery B+ stays off Pico
 Physical pin numbers are shown only for the standard 40-pin Pico footprint.
 TI bq40z50-R3 access profile needs the battery's own keys.
 ID 4555 / firmware 0003 supports read-only diagnostics; no service commands.
-EC Read uses one pass over the selected range; no automatic duplicate reads.
+EC Read uses one pass over the selected range; MEC1663 checks repeated word samples for read glitches.
 Write erases, programs and verifies; no automatic backup.
 ITE IT51xx/IT55xx/IT8xxx: Read, Write, Erase; Write verifies the complete image.
 Size: numeric/manual for ITE (64/128/192/256/384/512/1024 KiB); automatic and locked for ENE.
 ENE: GP2 CLK, GP3 DI, GP4 DO, GP5 CS, common GND; confirm target strap/pins.
 ENE models: KB9012QF, KB9022Q, KB9028Q, KB902FQ C, KB9052QD, KB9052QE (128 KiB).
 KB9548QF2 A0/07: 160 KiB, model-specific EDI wiring.
-Microchip MEC: MEC1527 and MEC1727; Read, Write, Erase and verification of their complete integrated flash.
-MEC Size is fixed at 512 KiB; the application verifies SST25PF040C identity. No manual layout, CS or offset selection.
-MEC uses existing board SPI routing; SWD must be enabled and other flash users stopped. Active eSPI SAF is rejected.
-MEC defaults: GP3 SWDIO, GP2 SWCLK, common GND; target powered by its board. No OpenOCD/MPLAB installation.
+Microchip MEC1503: automatic detection, Read, Write, Erase and verification of one or two PHCM v1 EC images, independent of laptop model.
+MEC1503 Size comes from boot metadata. Write accepts a Read backup, a PHCM v1 image, a supported Lenovo EC capsule or a valid tagged flash dump, matching the detected image geometry.
+MEC1503 Erase retains boot headers and clears firmware/trailers. Boundary sectors are restored and verified to preserve other flash contents. Uses configured SAF or direct SPI.
+Only ROM-declared EC images are included; unknown layouts or auxiliary data outside those images are not inferred. No whole-BIOS mode.
+MEC1527 and MEC1727: Read, Write, Erase and verification of complete integrated SST25PF040C flash. Active SAF is rejected for these profiles.
+MEC1527/MEC1727 Size is fixed at 512 KiB. No manual layout, CS or offset selection.
+MEC1663: fixed 256 KiB internal flash, Read/Write/Erase and complete verification through ARC/JTAG. EEPROM preserved.
+MEC1663 defaults: GP3 TMS, GP2 TCK, GP4 TDI, GP5 TDO; optional nTRST. Select GPIOs in the application.
+SWD MEC models use existing board flash routing; SWD must be enabled and other flash users stopped. No unlocking or automatic unprotection.
+SWD MEC defaults: GP3 SWDIO, GP2 SWCLK, common GND; target powered by its board. No OpenOCD/MPLAB installation.
 Other MEC models are excluded from the application catalog pending complete storage/access profiles. See README.
 Nuvoton NPCX: SWD read, sector erase, page program and full verification in the same Pico firmware.
 Select the model; flash capacity is detected from JEDEC ID. No OpenOCD installation required.

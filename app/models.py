@@ -19,6 +19,10 @@ class Family:
 
     @property
     def flash_sizes(self):
+        if self.transport == "mec_jtag":
+            return (256 * 1024,)
+        if self.transport == "mec_swd" and self.name == "MEC1503":
+            return range(4096, 256*1024*1024+1, 4096)
         if self.transport == "mec_swd":
             return (INTEGRATED_FLASH_SIZE,)
         if self.transport == "npcx_swd":
@@ -30,6 +34,10 @@ class Family:
         sizes = self.flash_sizes
         return sizes[0] if len(sizes) == 1 else None
 
+    @property
+    def detected_flash_size(self):
+        return self.transport == "npcx_swd" or (self.transport == "mec_swd" and self.name == "MEC1503")
+
 
 FAMILIES = (
     Family("IT51xx", True),
@@ -40,8 +48,9 @@ FAMILIES = (
 FAMILIES_BY_MANUFACTURER = {
     "ITE": FAMILIES,
     "ENE": tuple(Family(group.name, True, "ene_edi") for group in ENE_MODELS),
-    "Microchip": tuple(Family(model.name, True, "mec_swd", MecSelection("dedicated"))
-                       for model in MEC_MODELS),
+    "Microchip": tuple(sorted(
+        [Family(model.name, True, "mec_swd", MecSelection("auto" if model.name == "MEC1503" else "dedicated"))
+         for model in MEC_MODELS] + [Family("MEC1663", True, "mec_jtag")], key=lambda profile: profile.name)),
     "Nuvoton": tuple(Family(model.name, True, "npcx_swd")
                      for model in sorted(NPCX_MODELS, key=lambda model: model.name.casefold())),
 }

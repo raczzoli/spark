@@ -52,12 +52,12 @@ MEC_ENGINE_PROFILES = (
     MecModel("MEC1759B", 0x2C, (0xD7,), 2),
 )
 
-# These parts boot from their integrated SST25PF040C (512 KiB). Other parts
-# require storage/routing evidence before they can return to the application.
+# MEC1527/MEC1727 use integrated SST25PF040C. MEC1503 detects PHCM v1 image
+# locations and lengths; an ID alone does not establish its flash layout.
 INTEGRATED_FLASH_SIZE = 512 * 1024
 INTEGRATED_FLASH_JEDEC = 0x620613
 MEC_MODELS = tuple(model for model in MEC_ENGINE_PROFILES
-                   if model.name in ("MEC1527", "MEC1727"))
+                   if model.name in ("MEC1503", "MEC1527", "MEC1727"))
 
 
 def mec_model(name):

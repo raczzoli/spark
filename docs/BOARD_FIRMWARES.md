@@ -29,7 +29,8 @@ The board used during EC protocol development was the Waveshare RP2350-USB-A.
 | ITE EC programming | GP3 SDA, GP2 SCL, common GND | Board's confirmed EC programming signals |
 | PD Controller | GP3 SDA, GP2 SCL, common GND | PD controller's TI 4CC I²C host interface |
 | ENE EC programming | GP2 CLK, GP3 DI, GP4 DO, GP5 CS, common GND | Model-specific EDI pins and KSO3 strap |
-| Nuvoton NPCX / Microchip MEC | GP3 SWDIO, GP2 SWCLK, common GND | Board's confirmed SWD signals; target powered by its board |
+| Nuvoton NPCX / Microchip MEC1503, MEC1527, MEC1727 | GP3 SWDIO, GP2 SWCLK, common GND | Board's confirmed SWD signals; target powered by its board |
+| Microchip MEC1663 | GP3 TMS, GP2 TCK, GP4 TDI, GP5 TDO, common GND; optional nTRST | Board's confirmed ARC/JTAG signals; target powered by its board |
 | Battery Analyzer | GP7 DATA, GP9 CLOCK, common GND | Confirmed battery D, C and B− contacts; B+ stays disconnected from Pico |
 
 Each workspace retains its own GPIO settings. Use GPIO numbers

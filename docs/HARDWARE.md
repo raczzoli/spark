@@ -1,7 +1,9 @@
 # EC Programmer: ITE wiring and operation
 
-This guide covers the **EC Programmer** workspace in Spark. For ENE, use the
-[model-specific EDI guide](ENE_PINOUTS.md). For a smart battery, use the
+This guide covers **ITE** in the **EC Programmer** workspace. For ENE, use the
+[model-specific EDI guide](ENE_PINOUTS.md). For Microchip MEC SWD/JTAG or Nuvoton
+NPCX SWD, see the [connection table](BOARD_FIRMWARES.md#connections-by-workspace)
+and the model's section in the [README](../README.md). For a smart battery, use the
 [Battery Analyzer guide](BATTERIES.md); its default CLOCK GPIO is **GP9**.
 
 Connect Pico **GND** to the target board ground, Pico **GP3** to EC **SDA**,

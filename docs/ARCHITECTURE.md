@@ -42,10 +42,17 @@ IT8xxx retains revision-based selection. Host and firmware ranges extend to
   `npcx_commands.c` shares the existing tagged serial interface. NPCX owns GPIOs
   exclusively until RELEASE/ENDSESSION, error cleanup or idle expiry. See [NPCX](NPCX.md).
 - `app/mec.py`, `app/mec_models.py`: MEC1527/MEC1727 application profiles with
-  fixed 512 KiB integrated flash and host verification; other numeric profiles
+  fixed 512 KiB integrated flash and host verification. `app/mec1503.py` and
+  `app/mec_image.py` detect one or two Microchip PHCM v1 images with variable
+  locations and sizes, without OEM/board identifiers. File parsing precedes USB
+  access; target geometry is checked before mutation. Backups include only declared
+  EC contents, with FF padding. Boundary sectors preserve surrounding data;
+  Erase retains boot headers for reconnection. Other numeric profiles
   remain only as research/firmware regression inputs. `firmware/mec.c` uses the same
   ARM transport with QMSPI, separate MEC170x register bases, protection/SAF gates
-  and independently enforced region bounds. `mec_commands.c` joins the existing
+  and independently enforced region bounds. MEC1503 also uses the configured SAF
+  portal and a saved/restored 64-byte SRAM buffer, without executing a RAM loader.
+  `mec_commands.c` joins the existing
   router. Both SWD backends close only their own session, before shared GPIO
   release. See [MEC](MEC.md).
 - `app/ene.py`: common ENE EDI flash engine; compatibility groups
@@ -195,6 +202,13 @@ The watchdog also restores the selected register for legacy split commands.
 feeding it when the GUI closes. It does not itself reset or boot the target EC.
 
 ## Verification limits
+
+MEC1663 uses a separate ARC/JTAG engine (`arc.c`, `jtag_io.c`, `mec1663.c`)
+alongside the existing ARM SWD engines. JTAG scans are clocked by PIO/DMA and
+the USB router gives the engine exclusive ownership until cleanup. The host
+shares the MEC block-transfer loops with a distinct command prefix and 2 KiB
+erase geometry; the existing SWD defaults are unchanged. The GUI selects a
+fixed 256 KiB profile and exposes four JTAG GPIOs plus optional nTRST.
 
 `python -m unittest discover -s tests -v` runs host tests and compiles actual C
 flash/session/parser code against a recording bus. Install `requirements-test.txt`

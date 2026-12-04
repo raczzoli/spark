@@ -9,16 +9,20 @@
 #include "smbus.h"
 #include "npcx.h"
 #include "mec.h"
+#include "mec1663.h"
 
 void device_tick(void) {
-    if (mec_active()) mec_tick();
+    if (mec1663_active()) mec1663_tick();
+    else if (mec_active()) mec_tick();
     else if (npcx_active()) npcx_tick();
     else if (smb_active()) smb_tick();
     else dbgr_hold_tick();
 }
 bool device_release(void) {
     /* Finish SWD cleanup before another engine can release shared GPIOs. */
-    bool okay = npcx_close();
+    bool okay = mec1663_close();
+    bool npcx_okay = npcx_close();
+    okay = okay && npcx_okay;
     bool mec_okay = mec_close();
     okay = okay && mec_okay;
     smb_close();
@@ -28,7 +32,9 @@ bool device_release(void) {
     return okay && ene_okay;
 }
 bool device_end_session(void) {
-    bool okay = npcx_close();
+    bool okay = mec1663_close();
+    bool npcx_okay = npcx_close();
+    okay = okay && npcx_okay;
     bool mec_okay = mec_close();
     okay = okay && mec_okay;
     smb_close();
