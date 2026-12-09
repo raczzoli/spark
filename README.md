@@ -17,12 +17,13 @@ has its own wiring and controls.
 | Model-specific ENE wiring diagrams | Model selection, configurable GPIOs and automatic host-address discovery | Search connector references and see their Pico connections |
 | Stage progress, saved backups and operation log | Stage progress, saved backups and operation log | Controller status and cell voltages where supported |
 
-[Download Spark 0.8.1](https://github.com/raczzoli/spark/releases/tag/v0.8.1) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
+[Download Spark 0.8.2](https://github.com/raczzoli/spark/releases/tag/v0.8.2) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
 [EC wiring guide](docs/HARDWARE.md) · [Battery guide](docs/BATTERIES.md)
 
-Version 0.8.1 adds an automatic update check at startup, with **Download ZIP**
-and **Later**. Spark remains portable: extract the downloaded archive and run
-its executable. The existing Pico firmware files are retained unchanged.
+Version 0.8.2 widens the update notification so its text wraps onto fewer lines.
+The startup update check introduced in 0.8.1 offers **Download ZIP** and **Later**.
+Spark remains portable: extract the downloaded archive and run its executable.
+The existing Pico firmware files are retained unchanged.
 
 Version 0.8.0 added **MEC1503** with automatic EC image detection and
 **MEC1663** with a fixed 256 KiB ARC/JTAG profile. Both provide Read, Write,
@@ -542,6 +543,13 @@ Waveshare RP2350-USB-A, connect the PC through **USB-C**. Board-specific photos
 and printed pin labels do not replace the GPIO mapping for the selected task.
 
 ## Testing and feedback
+
+Release **0.8.2** (2026-12-09): application build `e56f24f6585e` passed
+**488 automated tests**, packaged Windows startup with isolated settings, and
+all 27 distribution checksum checks. The update notice has a wider layout.
+All 16 files in `release/pico-firmwares/` remain byte-for-byte unchanged from
+firmware build `e63e7a6f4b5b`. No physical device test or firmware upload was
+performed for this application-only release.
 
 Release **0.8.1** (2026-12-09): application build `c1ff0960b09e` passed
 **488 automated tests** from the release source snapshot, packaged Windows

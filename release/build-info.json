@@ -1,7 +1,7 @@
 {
-  "version": "0.8.1",
-  "build_id": "c1ff0960b09e",
-  "source_sha256": "c1ff0960b09e0475b29700e5185394dbf87e62a8538a8d0aece5004f2290c685",
+  "version": "0.8.2",
+  "build_id": "e56f24f6585e",
+  "source_sha256": "e56f24f6585ec53e7633670bed6d7c3ac96da266201d159f0535a3b4f1022169",
   "firmware_build_id": "e63e7a6f4b5b",
   "boards": [
     "pico",

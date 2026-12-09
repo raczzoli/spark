@@ -12,7 +12,7 @@ from PySide6.QtCore import QSettings, QTimer, Qt, QUrl, QCoreApplication, QEvent
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QFileDialog,
-    QMessageBox, QVBoxLayout,
+    QMessageBox, QSizePolicy, QSpacerItem, QVBoxLayout,
 )
 
 from .ec import save_new
@@ -137,6 +137,9 @@ class Window(SparkWindow):
         notice.setDefaultButton(later)
         notice.setEscapeButton(later)
         notice.setWindowModality(Qt.WindowModality.NonModal)
+        layout = notice.layout()
+        layout.addItem(QSpacerItem(320, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Minimum),
+                       layout.rowCount(), 0, 1, layout.columnCount())
 
         def dismissed(_result):
             self.update_notice = None

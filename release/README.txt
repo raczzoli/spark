@@ -1,4 +1,4 @@
-Spark - EC Programmer + PD Controller + Battery Analyzer 0.8.1 / c1ff0960b09e
+Spark - EC Programmer + PD Controller + Battery Analyzer 0.8.2 / e56f24f6585e
 
 Automated tests passed. See docs/ENE.md for protocol details.
 Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.
