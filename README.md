@@ -17,10 +17,14 @@ has its own wiring and controls.
 | Model-specific ENE wiring diagrams | Model selection, configurable GPIOs and automatic host-address discovery | Search connector references and see their Pico connections |
 | Stage progress, saved backups and operation log | Stage progress, saved backups and operation log | Controller status and cell voltages where supported |
 
-[Download Spark 0.8.0](https://github.com/raczzoli/spark/releases/tag/v0.8.0) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
+[Download Spark 0.8.1](https://github.com/raczzoli/spark/releases/tag/v0.8.1) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
 [EC wiring guide](docs/HARDWARE.md) · [Battery guide](docs/BATTERIES.md)
 
-Version 0.8.0 adds **MEC1503** with automatic EC image detection and
+Version 0.8.1 adds an automatic update check at startup, with **Download ZIP**
+and **Later**. Spark remains portable: extract the downloaded archive and run
+its executable. The existing Pico firmware files are retained unchanged.
+
+Version 0.8.0 added **MEC1503** with automatic EC image detection and
 **MEC1663** with a fixed 256 KiB ARC/JTAG profile. Both provide Read, Write,
 Erase and verification in the same Pico firmware. No laptop model, flash
 offset or external programming utility is required.
@@ -44,6 +48,14 @@ I²C function labels. GPIO signals use **3.3 V logic**.
 The current application and all ten firmware variants are included in
 **[release/](release)**. [GitHub Releases](https://github.com/raczzoli/spark/releases)
 also contains versioned archives; check their version before using an older package.
+
+On each launch, Spark checks GitHub Releases in the background. When a newer
+stable version has a downloadable package, **Download ZIP** opens that archive
+in your browser; **Later** dismisses the notice until the next launch. Close
+Spark when ready, extract the new archive and run its `Spark.exe`. Updates do
+not replace the running application or flash Pico automatically. The notice
+waits until device operations and battery monitoring have stopped. Offline
+startup, network errors and GitHub rate limits do not block the application.
 
 ## EC Programmer
 
@@ -531,9 +543,42 @@ and printed pin labels do not replace the GPIO mapping for the selected task.
 
 ## Testing and feedback
 
+Release **0.8.1** (2026-12-09): application build `c1ff0960b09e` passed
+**488 automated tests** from the release source snapshot, packaged Windows
+startup with isolated settings, and all 27 distribution checksum checks.
+The ten Pico UF2 images and their accompanying files are unchanged from
+firmware build `e63e7a6f4b5b`; no physical device test or firmware upload was
+performed for this application-only release.
+
+Startup update notification (2026-12-09): application build `5233038e2e88`
+passed **488 automated tests**, including 19 update checks covering version
+selection, local HTTP responses, timeouts, dismissal, browser handoff and
+startup/shutdown. A live HTTPS lookup resolved the published `v0.8.0` ZIP.
+The newer-version notice was previewed on Windows with temporary settings;
+download-button tests used a simulated release and intercepted browser calls.
+Packaged application startup and all 27 distribution checksums passed.
+All 16 files in `release/pico-firmwares/`, including the ten UF2 images, were
+retained byte-for-byte from firmware build `e63e7a6f4b5b`. No physical device
+test or firmware upload was performed for this application-only change.
+
+Local rollback (2026-12-09): at the user's request, the ITE implementation,
+host transport/session code and associated tests were restored to Spark 0.8.0
+commit `d400cf3`, before the watchdog investigation. The additional Power
+watchdog handling for IT55xx and IT8987, adaptive 32-byte transfers and related
+watchdog/session changes have been removed. The original DBGR entry, watchdog
+handling and fast flash paths are restored. Unrelated battery work is retained.
+Previous watchdog-specific physical measurements apply to the reverted builds,
+not this rollback. No physical EC test or Pico upload was performed for this
+rollback; only COM1 was present.
+Build `e63e7a6f4b5b` passed all **469 automated tests**, all ten UF2 builds and
+metadata checks, the 27-file checksum manifest and packaged application startup
+with temporary settings. At that point, all tracked application, firmware and
+test sources matched the baseline commit. The rebuilt app and firmware files are in
+`release/app/` and `release/pico-firmwares/`.
+
 Release **0.8.0** (2026-12-04): **469 automated tests passed on Windows**.
 All ten firmware builds, UF2 metadata checks and packaged application startup
-passed. The application and firmware share the source build recorded in
+passed. The current application and firmware build IDs are recorded separately in
 [release/build-info.json](release/build-info.json).
 
 New MEC coverage includes full 256 KiB MEC1663 read/erase/write/verify cycles,

@@ -171,6 +171,8 @@ def main():
         f"Spark - EC Programmer + PD Controller + Battery Analyzer {identity['version']} / {identity['build_id']}\n\n"
         "Automated tests passed. See docs/ENE.md for protocol details.\n"
         "Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.\n"
+        "Spark checks for a newer stable GitHub Release at each launch. Download ZIP opens the package in your browser; Later dismisses the notice until the next launch.\n"
+        "Close Spark when ready, extract the new ZIP and run its Spark.exe. The app and Pico firmware are not replaced automatically.\n"
         "Install only the UF2 matching your board. Pico 2 H uses Pico-2-RP2350.uf2.\n"
         "Default ITE pins: GP3 SDA, GP2 SCL, common GND. Default timing is unchanged.\n"
         "PD Controller: TI 4CC host interface; read, erase, write and complete verification of external SPI flash.\n"

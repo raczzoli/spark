@@ -1,7 +1,9 @@
-Spark - EC Programmer + PD Controller + Battery Analyzer 0.8.0 / 656570bad337
+Spark - EC Programmer + PD Controller + Battery Analyzer 0.8.1 / c1ff0960b09e
 
 Automated tests passed. See docs/ENE.md for protocol details.
 Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.
+Spark checks for a newer stable GitHub Release at each launch. Download ZIP opens the package in your browser; Later dismisses the notice until the next launch.
+Close Spark when ready, extract the new ZIP and run its Spark.exe. The app and Pico firmware are not replaced automatically.
 Install only the UF2 matching your board. Pico 2 H uses Pico-2-RP2350.uf2.
 Default ITE pins: GP3 SDA, GP2 SCL, common GND. Default timing is unchanged.
 PD Controller: TI 4CC host interface; read, erase, write and complete verification of external SPI flash.

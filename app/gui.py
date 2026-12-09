@@ -31,6 +31,7 @@ from .operations import Worker, resolve_read_size
 from .controller import OperationController
 from .session import validate_ite_pins
 from .version import APP_NAME, VERSION, BUILD_ID
+from .updates import UpdateChecker
 from .window_chrome import SparkWindow
 
 
@@ -100,8 +101,54 @@ class Window(SparkWindow):
         self.on_manufacturer_changed()
         self.note("Select a target and connect to the EC.")
         self.log.appendPlainText(f"{APP_NAME} {VERSION} | Build {BUILD_ID}")
+        self.update_checker = UpdateChecker(VERSION, self)
+        self.update_checker.available.connect(self.on_update_available)
+        self._pending_update = None
+        self.update_notice = None
+        self.update_notice_timer = QTimer(self)
+        self.update_notice_timer.setInterval(1000)
+        self.update_notice_timer.timeout.connect(self.show_update_notice)
         if auto_discovery:
             self.discovery.start()
+
+    def on_update_available(self, update):
+        self._pending_update = update
+        self.update_notice_timer.start()
+        self.show_update_notice()
+
+    def show_update_notice(self):
+        if (self._pending_update is None or self._close_when_idle or not self.isVisible()
+                or self.controller.busy or self.battery.monitoring
+                or self._pending_operation is not None or QApplication.activeModalWidget() is not None):
+            return
+        update, self._pending_update = self._pending_update, None
+        self.update_notice_timer.stop()
+        self.note(f"Spark {update.version} is available.")
+        notice = QMessageBox(self)
+        notice.setWindowTitle("Spark update available")
+        notice.setIcon(QMessageBox.Icon.Information)
+        notice.setTextFormat(Qt.TextFormat.PlainText)
+        notice.setText(f"Spark {update.version} is available.\nYou are using Spark {VERSION}.")
+        notice.setInformativeText(
+            "Download the ZIP in your browser. When you are ready, close Spark, "
+            "extract the new archive and run Spark.exe from the extracted folder.")
+        download = notice.addButton("Download ZIP", QMessageBox.ButtonRole.AcceptRole)
+        later = notice.addButton("Later", QMessageBox.ButtonRole.RejectRole)
+        notice.setDefaultButton(later)
+        notice.setEscapeButton(later)
+        notice.setWindowModality(Qt.WindowModality.NonModal)
+
+        def dismissed(_result):
+            self.update_notice = None
+            notice.deleteLater()
+            if notice.clickedButton() is download:
+                if not QDesktopServices.openUrl(QUrl(update.download_url)):
+                    QMessageBox.warning(self, "Could not open browser",
+                                        f"Download the ZIP from:\n{update.download_url}")
+
+        notice.finished.connect(dismissed)
+        self.update_notice = notice
+        notice.show()
 
     def note(self, message):
         self.log.appendPlainText(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {message}")
@@ -771,6 +818,11 @@ class Window(SparkWindow):
                 self._close_when_idle = True
                 event.ignore()
             else:
+                self.update_checker.cancel()
+                self.update_notice_timer.stop()
+                self._pending_update = None
+                if self.update_notice is not None:
+                    self.update_notice.close()
                 event.accept()
 
     def on_discovery_stopped(self):
@@ -793,8 +845,10 @@ def main():
     window = Window(settings=test_settings, auto_discovery=not smoke_test)
     window.show()
     if smoke_test:
-        # Startup checks never open USB or read/write the user's settings.
+        # Startup tests never open USB/network or read/write the user's settings.
         QTimer.singleShot(300, window.close)
+    else:
+        window.update_checker.start()
     result = app.exec()
     # Dispose the widget tree while QApplication and its Qt services still
     # exist. Python/Qt reference cycles otherwise survive into interpreter
