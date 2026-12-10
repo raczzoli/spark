@@ -1,7 +1,7 @@
 {
-  "version": "0.8.2",
-  "build_id": "e56f24f6585e",
-  "source_sha256": "e56f24f6585ec53e7633670bed6d7c3ac96da266201d159f0535a3b4f1022169",
+  "version": "0.9.0",
+  "build_id": "0850311aa791",
+  "source_sha256": "0850311aa791b9212e88135f91807f507d8d9b6e14c0b82fb534179cf13d6ea6",
   "firmware_build_id": "e63e7a6f4b5b",
   "boards": [
     "pico",
@@ -19,6 +19,7 @@
   "packages": {
     "PySide6": "6.12.0",
     "pyserial": "3.5",
-    "pyinstaller": "6.22.3"
+    "pyinstaller": "6.22.3",
+    "uefi_firmware": "1.17"
   }
 }

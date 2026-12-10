@@ -1,5 +1,64 @@
 # Source attribution
 
+- BIOS Extractor bundles [uefi_firmware 1.17](https://github.com/theopolis/uefi-firmware-parser),
+  Copyright Teddy Reed, Hector Martin and contributors, MIT license. Its
+  native EFI/Tiano and LZMA compression module includes Intel/Nikolaj Schlej
+  BSD-licensed code, the Intel BSD-2-Clause-Patent decompressor, and Igor Pavlov's
+  public-domain LZMA SDK. The original notices and license texts are in
+  [UEFI-Firmware-MIT.txt](licenses/UEFI-Firmware-MIT.txt),
+  [UEFI-Compression-Notices.txt](licenses/UEFI-Compression-Notices.txt),
+  [BSD-3-Clause.txt](licenses/BSD-3-Clause.txt) and
+  [BSD-2-Clause-Patent.txt](licenses/BSD-2-Clause-Patent.txt).
+  Spark's Intel descriptor adapter follows the numeric region definitions and
+  table-boundary approach documented by
+  [coreboot ifdtool](https://github.com/coreboot/coreboot/tree/main/util/ifdtool),
+  GPL-2.0-only. No UEFITool, UEFIExtract, ImHex or Fiano executable is bundled.
+  Insyde iFlash, Dell PFS envelope/name-descriptor layouts and AMI/Intel BIOS Guard fields follow
+  [BIOSUtilities](https://github.com/platomav/BIOSUtilities), Copyright
+  2019-2025 Plato Mavropoulos, BSD-2-Clause-Patent; its notice is included in
+  [BIOSUtilities-BSD-2-Clause-Patent.txt](licenses/BIOSUtilities-BSD-2-Clause-Patent.txt).
+  Spark's region identification and export adapter is original code; no
+  BIOSUtilities executable or vendor BIOS image is bundled.
+  ITE power-on signature anchors and placement are numeric hardware-format facts
+  documented in [System76's public ITE signature source](https://github.com/system76/ec/blob/master/src/ec/ite/signature.c).
+  The detector and CRC implementation are original code. No System76 firmware
+  code or vendor EC image is bundled; public binary samples are used only for
+  local file-validation checks.
+  Insyde HFDM numeric fields and region GUIDs follow
+  [UEFITool's format definitions](https://github.com/LongSoft/UEFITool/blob/new_engine/common/ffs.h)
+  and its [CC0 Insyde map schema](https://github.com/LongSoft/UEFITool/blob/new_engine/common/ksy/insyde_fdm.ksy).
+  The PHCM v0 layout and SHA-256 records follow the
+  [Chromium OS EC MEC17xx packer](https://chromium.googlesource.com/chromiumos/platform/ec/+/main/chip/mchp/util/pack_ec.py),
+  whose BSD notice is included in [Chromium-OS-EC-BSD.txt](licenses/Chromium-OS-EC-BSD.txt).
+  PHCM v3 header and authentication-trailer fields follow the public
+  [MEC172x packer](https://chromium.googlesource.com/chromiumos/platform/ec/+/fd8bde2dcd3910e90482ce83cd0eb6b8208ac10a/chip/mchp/util/pack_ec_mec172x.py),
+  under the same Chromium OS BSD notice. The original P-384 verifier uses the
+  mathematical parameters in [Standards for Efficient Cryptography 2 (SEC 2)](https://www.secg.org/sec2-v2.pdf)
+  and is checked against the public [RFC 6979 A.2.6 test vector](https://www.rfc-editor.org/rfc/rfc6979#appendix-A.2.6).
+  Compal EC-ROM directory parsing and preservation-based reconstruction are
+  original code. Compal directory fields were cross-checked against independent
+  official firmware samples; no OEM code, key or binary is redistributed.
+  NDS32 branch encoding follows the
+  [Andes ISA specification](https://docs.alexrp.com/nds32/nds32.pdf).
+  These adapters are original read-only parsers; no upstream parser executable
+  or vendor firmware image is bundled.
+  AMI ROM-layout file/section GUIDs are published in
+  [uefi_firmware's AMI GUID dictionary](https://github.com/theopolis/uefi-firmware-parser/blob/main/uefi_firmware/guids/efiguids_ami.py).
+  Spark cross-checks the observed address/offset/size records against complete
+  UEFI volumes before using them as controller image bounds. ENE Haru identity
+  references include the public [EC format discussion](https://github.com/BeardOverflow/msi-ec/discussions/98);
+  the bounded boot-header adapter is original code and does not infer a chip model.
+  RSA-PSS verification follows [RFC 8017](https://www.rfc-editor.org/rfc/rfc8017#section-9.1.2).
+  No RFC source code is copied; generated test signatures were independently
+  checked with Windows CNG. Embedded firmware keys are used only for internal
+  consistency checks, not vendor authentication.
+  The HP signed EC adapter is original code based on binary-format observations
+  validated against official HP N75/N76/N87 images in
+  [SP113864](https://ftp.hp.com/pub/softpaq/sp113501-114000/sp113864.html) and
+  [SP113806](https://ftp.hp.com/pub/softpaq/sp113501-114000/sp113806.html).
+  Tests use a generated, public test-only RSA key and synthetic payloads.
+  No HP firmware, vendor key or updater is bundled.
+
 - The battery connector catalog contains factual signal assignments, model names
   and source links from [LötLabor Jena's public battery table](https://loetlabor-jena.de/doku.php?id=projekte:pinout:laptopbatteries:start),
   [Power Cartel's PackProbe observations and owner reports](https://powercartel.com/projects/packprobe/battery-connection/)

@@ -148,6 +148,7 @@ def main():
              "Spark.spec"], env=env)
         run([output / "app/Spark.exe", "--smoke-test"],
             env=dict(os.environ, QT_QPA_PLATFORM="offscreen"), timeout=60)
+        run([sys.executable, ROOT / "devtools/check_bios_build.py", output / "app/Spark.exe"])
         legacy_exe = output / "app/EC-Programmer.exe"
         if legacy_exe.exists():
             legacy_exe.unlink()
@@ -165,14 +166,27 @@ def main():
                           if (output / "pico-firmwares" / filename).exists()]
     identity["python"] = sys.version.split()[0]
     identity["packages"] = {name: importlib.metadata.version(name)
-                            for name in ("PySide6", "pyserial", "pyinstaller")}
+                            for name in ("PySide6", "pyserial", "pyinstaller", "uefi_firmware")}
     (output / "build-info.json").write_text(json.dumps(identity, indent=2) + "\n", encoding="utf-8", newline="\n")
     (output / "README.txt").write_text(
-        f"Spark - EC Programmer + PD Controller + Battery Analyzer {identity['version']} / {identity['build_id']}\n\n"
+        f"Spark - EC Programmer + PD Controller + BIOS Utils + Battery Analyzer {identity['version']} / {identity['build_id']}\n\n"
         "Automated tests passed. See docs/ENE.md for protocol details.\n"
         "Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.\n"
         "Spark checks for a newer stable GitHub Release at each launch. Download ZIP opens the package in your browser; Later dismisses the notice until the next launch.\n"
         "Close Spark when ready, extract the new ZIP and run its Spark.exe. The app and Pico firmware are not replaced automatically.\n"
+        "BIOS Utils > BIOS Extractor: open/drop a local image to list identified major regions (BIOS, EC, USB-PD, ME and others). No Pico required.\n"
+        "Each row has a visible Download BIN button in the last column. Component BIN saves incomplete EC/PD components separately; it is not a whole-chip image.\n"
+        "EC/PD Flash BIN exports recognized zero-based flash images; match the destination controller, board and capacity. No size padding is performed.\n"
+        "No chip BIN explains missing flash layout/data; Export component separately saves the original block for format-aware tools.\n"
+        "Export all ZIP includes available EC/PD flash images and other regions; unsupported EC/PD components are omitted and listed in EXPORT.txt/tree.json.\n"
+        "HP signed components, standalone PHCM blocks and partial CCG updates are not complete chip dumps. No physical programming tests were performed for these extraction checks.\n"
+        "ENE banked/Compal-directory images and complete Microchip PHCM v0/v1/v3 images with validated boot tags can be exported as flash BINs. PHCM v1 reconstruction supports digest-only records; external signing keys are not inferred.\n"
+        "ITE CRC extents can be shorter than the image; complete EC package/map bounds are revalidated before retaining the remaining flash bytes. AMI maps support mixed absolute/relative addresses and bounded NDS32 CRC images.\n"
+        "Build with chip dump reconstructs supported PHCM v0/v1/v3, ITE CRC mirrors or CCG components using matching records in a complete dump from the same board. Boot data, other banks and all bytes outside the mapped records are preserved; no missing data is invented.\n"
+        "OEM UEFI update capsules retain their package label and headers; they are not offered as complete SPI chip images.\n"
+        "Package targets and versions remain visible; identical payloads are marked while their separate targets/locations are retained. CCG update payloads keep their declared package bounds.\n"
+        "Identification uses Intel/Insyde/AMI/Compal maps, AMI BIOS Guard, compressed Dell PFS, PHCM v0/v1/v3, HP RSA/PSS, bounded ITE/ENE images and CCG CY/IF PD metadata. Not identified does not mean absent.\n"
+        "BIOS images: up to 128 MiB. Encrypted/proprietary contents require a supported parser; EC/PD payloads are not inferred from arbitrary bytes.\n"
         "Install only the UF2 matching your board. Pico 2 H uses Pico-2-RP2350.uf2.\n"
         "Default ITE pins: GP3 SDA, GP2 SCL, common GND. Default timing is unchanged.\n"
         "PD Controller: TI 4CC host interface; read, erase, write and complete verification of external SPI flash.\n"

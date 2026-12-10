@@ -1,11 +1,12 @@
 # Spark
 
-**EC Programmer + PD Controller + Battery Analyzer. One Windows application. One Raspberry Pi Pico.**
+**EC Programmer + PD Controller + BIOS Utils + Battery Analyzer. One Windows application.**
 
 Spark combines laptop EC programming, PD controller flash access and SMBus smart
-battery diagnostics in three workspaces. All use the same USB interface and
-combined Pico firmware. Choose the workspace for the connected target; each task
-has its own wiring and controls.
+battery diagnostics through the same USB interface and combined Pico firmware.
+The separate **BIOS Utils** workspace provides local firmware-file tools without
+a connected Pico. Choose the workspace for the task; device operations have
+their own wiring and controls.
 
 ![Spark connections: ITE EC and PD Controller use GP3 for SDA and GP2 for SCL; Battery Analyzer uses GP7 for DATA and GP9 for CLOCK. All use common ground. Battery B+ stays disconnected from Pico.](docs/images/spark-connections.svg)
 
@@ -17,13 +18,11 @@ has its own wiring and controls.
 | Model-specific ENE wiring diagrams | Model selection, configurable GPIOs and automatic host-address discovery | Search connector references and see their Pico connections |
 | Stage progress, saved backups and operation log | Stage progress, saved backups and operation log | Controller status and cell voltages where supported |
 
-[Download Spark 0.8.2](https://github.com/raczzoli/spark/releases/tag/v0.8.2) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
+[Download Spark 0.9.0](https://github.com/raczzoli/spark/releases/tag/v0.9.0) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
 [EC wiring guide](docs/HARDWARE.md) · [Battery guide](docs/BATTERIES.md)
 
-Version 0.8.2 widens the update notification so its text wraps onto fewer lines.
-The startup update check introduced in 0.8.1 offers **Download ZIP** and **Later**.
-Spark remains portable: extract the downloaded archive and run its executable.
-The existing Pico firmware files are retained unchanged.
+Version 0.9.0 adds **BIOS Utils / BIOS Extractor**, with visible downloads for each
+region and ZIP export. Spark remains portable; Pico firmware is unchanged.
 
 Version 0.8.0 added **MEC1503** with automatic EC image detection and
 **MEC1663** with a fixed 256 KiB ARC/JTAG profile. Both provide Read, Write,
@@ -38,8 +37,8 @@ offset or external programming utility is required.
    board from **[release/pico-firmwares](release/pico-firmwares)** to its USB drive.
 4. Reconnect normally and wait for **Interface: COMx — Pico… | Connected**.
    Spark detects the interface at startup and when it is plugged in.
-5. Choose **EC Programmer**, **PD Controller** or **Battery Analyzer**, then follow that tool's
-   wiring instructions below.
+5. Choose **EC Programmer**, **PD Controller**, **BIOS Utils** or **Battery Analyzer**.
+   BIOS Utils works without hardware; the other tools use the wiring below.
 
 The same supplied UF2 supports all three tools; changing workspaces does not require
 reflashing Pico. Use one target at a time and disconnect power before changing
@@ -57,6 +56,19 @@ Spark when ready, extract the new archive and run its `Spark.exe`. Updates do
 not replace the running application or flash Pico automatically. The notice
 waits until device operations and battery monitoring have stopped. Offline
 startup, network errors and GitHub rate limits do not block the application.
+
+## BIOS Utils
+
+Open a BIOS file in **BIOS Extractor** to list identified regions such as BIOS,
+EC, USB-PD and Intel ME. No Pico connection is needed.
+
+- **Download BIN**: visible button on each row, in the last column.
+- **Component BIN**: saves a partial EC/PD component, not a complete chip image.
+- **Export all ZIP**: saves regions and available EC/PD flash images together.
+- **Build with chip dump**: reconstructs supported components using a complete dump from the same board.
+
+Only recognized regions appear. [Supported formats and limitations](docs/BIOS_EXTRACTOR.md) and
+[Results from 300 BIOS files](docs/BIOS_CORPUS_REPORT.txt).
 
 ## EC Programmer
 

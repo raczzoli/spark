@@ -1,9 +1,22 @@
-Spark - EC Programmer + PD Controller + Battery Analyzer 0.8.2 / e56f24f6585e
+Spark - EC Programmer + PD Controller + BIOS Utils + Battery Analyzer 0.9.0 / 0850311aa791
 
 Automated tests passed. See docs/ENE.md for protocol details.
 Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.
 Spark checks for a newer stable GitHub Release at each launch. Download ZIP opens the package in your browser; Later dismisses the notice until the next launch.
 Close Spark when ready, extract the new ZIP and run its Spark.exe. The app and Pico firmware are not replaced automatically.
+BIOS Utils > BIOS Extractor: open/drop a local image to list identified major regions (BIOS, EC, USB-PD, ME and others). No Pico required.
+Each row has a visible Download BIN button in the last column. Component BIN saves incomplete EC/PD components separately; it is not a whole-chip image.
+EC/PD Flash BIN exports recognized zero-based flash images; match the destination controller, board and capacity. No size padding is performed.
+No chip BIN explains missing flash layout/data; Export component separately saves the original block for format-aware tools.
+Export all ZIP includes available EC/PD flash images and other regions; unsupported EC/PD components are omitted and listed in EXPORT.txt/tree.json.
+HP signed components, standalone PHCM blocks and partial CCG updates are not complete chip dumps. No physical programming tests were performed for these extraction checks.
+ENE banked/Compal-directory images and complete Microchip PHCM v0/v1/v3 images with validated boot tags can be exported as flash BINs. PHCM v1 reconstruction supports digest-only records; external signing keys are not inferred.
+ITE CRC extents can be shorter than the image; complete EC package/map bounds are revalidated before retaining the remaining flash bytes. AMI maps support mixed absolute/relative addresses and bounded NDS32 CRC images.
+Build with chip dump reconstructs supported PHCM v0/v1/v3, ITE CRC mirrors or CCG components using matching records in a complete dump from the same board. Boot data, other banks and all bytes outside the mapped records are preserved; no missing data is invented.
+OEM UEFI update capsules retain their package label and headers; they are not offered as complete SPI chip images.
+Package targets and versions remain visible; identical payloads are marked while their separate targets/locations are retained. CCG update payloads keep their declared package bounds.
+Identification uses Intel/Insyde/AMI/Compal maps, AMI BIOS Guard, compressed Dell PFS, PHCM v0/v1/v3, HP RSA/PSS, bounded ITE/ENE images and CCG CY/IF PD metadata. Not identified does not mean absent.
+BIOS images: up to 128 MiB. Encrypted/proprietary contents require a supported parser; EC/PD payloads are not inferred from arbitrary bytes.
 Install only the UF2 matching your board. Pico 2 H uses Pico-2-RP2350.uf2.
 Default ITE pins: GP3 SDA, GP2 SCL, common GND. Default timing is unchanged.
 PD Controller: TI 4CC host interface; read, erase, write and complete verification of external SPI flash.

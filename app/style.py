@@ -123,6 +123,34 @@ QToolButton#batteryLive:checked { color: #9ce5ce; background: #1d3933; border-co
 QWidget#batteryWorkspace QMenu { background: #202a36; color: #e5ecf5; border: 1px solid #405064; padding: 4px; }
 QWidget#batteryWorkspace QMenu::item { padding: 7px 20px; }
 QWidget#batteryWorkspace QMenu::item:selected { background: #284c60; }
+QWidget#biosWorkspace { background: #101318; }
+QFrame#biosSidebar { background: #141a22; border-right: 1px solid #293440; }
+QListWidget#biosNavigation { border: none; background: transparent; }
+QListWidget#biosNavigation::item { padding: 11px 8px; border: none; border-radius: 5px; }
+QListWidget#biosNavigation::item:selected { color: #b7f2e3; background: #1b3835; }
+QFrame#biosDropZone { border: 1px dashed #3b4b5c; border-radius: 10px; background: #131a23; }
+QLabel#biosEmptyTitle { font-size: 15pt; color: #e2eaf4; padding-bottom: 10px; }
+QLabel#biosSelected { color: #c9d9e8; font-weight: 600; }
+QLabel#biosStatus { color: #9aaaba; font-size: 9pt; }
+QTreeView#biosTree { background: #131922; alternate-background-color: #161e28; color: #d7e1ed;
+ border: 1px solid #2d3845; border-radius: 6px; selection-background-color: #23453f; outline: 0; }
+QTreeView#biosTree::item { min-height: 28px; padding: 2px 4px; }
+QTreeView#biosTree::item:selected { background: #23453f; color: #e8fff9; }
+QTreeView#biosTree::item:hover { background: #223141; }
+QPushButton#biosDownload { min-height: 24px; padding: 1px 10px; font-size: 9pt;
+ color: #9ce5ce; background: #1d3933; border-color: #4c9a84; }
+QPushButton#biosDownload:hover { background: #285047; border-color: #81d9bd; }
+QPushButton#biosDownload[component="true"] { color: #e3c696; background: #30291f; border-color: #806b48; }
+QPushButton#biosDownload[component="true"]:hover { background: #443925; border-color: #b89a61; }
+QPushButton#biosDownload:disabled { background: #1c222b; color: #768292; border-color: #303946; }
+QTabWidget#biosDetails QTabBar::tab { padding: 6px 12px; font-size: 9pt; }
+QWidget#biosWorkspace QSplitter::handle { background: #202b36; }
+QWidget#biosWorkspace QSplitter::handle:horizontal { width: 3px; }
+QWidget#biosWorkspace QSplitter::handle:vertical { height: 3px; }
+QWidget#biosWorkspace QMenu { background: #202a36; color: #e5ecf5; border: 1px solid #405064; padding: 4px; }
+QWidget#biosWorkspace QMenu::item { padding: 7px 20px; }
+QWidget#biosWorkspace QMenu::item:selected { background: #284c60; }
+QWidget#biosWorkspace QPushButton#small:checked { color: #9ce5ce; background: #1d3933; border-color: #4c9a84; }
 """
 STYLESHEET = STYLESHEET.replace("APP_ARROW_URL", (Path(__file__).parent / "assets/chevron-down.png").as_posix())
 STYLESHEET = STYLESHEET.replace("APP_UP_ARROW_URL", (Path(__file__).parent / "assets/chevron-up.png").as_posix())

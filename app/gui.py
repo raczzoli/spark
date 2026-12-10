@@ -25,6 +25,7 @@ from .style import STYLESHEET
 from .gui_layout import build_layout, InterfaceBar, WorkspaceTabs
 from .battery_gui import BatteryPage
 from .pd_gui import PDPage
+from .bios_gui import BiosUtilsPage
 from .interface import InterfaceState, InterfaceDiscovery
 
 from .operations import Worker, resolve_read_size
@@ -79,6 +80,8 @@ class Window(SparkWindow):
         self.pd = PDPage(self.controller, self.settings, self.interface_bar)
         self.pd.state_changed.connect(self.update_buttons)
         self.workspaces.addTab(self.pd, "PD Controller")
+        self.bios = BiosUtilsPage()
+        self.workspaces.addTab(self.bios, "BIOS Utils")
         self.battery = BatteryPage(self.controller, self.settings, self.interface_bar)
         self.battery.state_changed.connect(self.update_buttons)
         self.workspaces.addTab(self.battery, "Battery Analyzer")
@@ -821,6 +824,7 @@ class Window(SparkWindow):
                 self._close_when_idle = True
                 event.ignore()
             else:
+                self.bios.shutdown()
                 self.update_checker.cancel()
                 self.update_notice_timer.stop()
                 self._pending_update = None

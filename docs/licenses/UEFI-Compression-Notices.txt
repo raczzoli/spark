@@ -1,0 +1,329 @@
+uefi_firmware 1.17 ? bundled compression source notices
+Source: https://pypi.org/project/uefi-firmware/1.17/
+Upstream: https://github.com/theopolis/uefi-firmware-parser
+The following notices are reproduced from the source distribution.
+
+uefi_firmware/compression/EfiCompressor.c
+/** @file
+
+Copyright (c) 2009 - 2010, Intel Corporation. All rights reserved.<BR>
+This program and the accompanying materials are licensed and made available
+under the terms and conditions of the BSD License which accompanies this
+distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+Modified for uefi_firmware_parser:
+This includes minor API changes for Tiano and EFI decompressor, as well as LZMA.
+
+**/
+
+uefi_firmware/compression/Include/BaseTypes.h
+/* Processor or Compiler specific defines for all supported processors.
+
+This file is stand alone self consistent set of definitions.
+
+Copyright (c) 2006, Intel Corporation. All rights reserved.<BR>
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+File Name:  BaseTypes.h
+
+Modified for uefi_firmware_parser:
+This BaseTypes includes structures from various edk2 header files.
+
+*/
+
+uefi_firmware/compression/Include/EfiFile.h
+/** @file
+  The firmware file related definitions in PI.
+
+  Copyright (c) 2006 - 2013, Intel Corporation. All rights reserved.<BR>
+
+  This program and the accompanying materials are licensed and made available
+  under the terms and conditions of the BSD License which accompanies this
+  distribution.  The full text of the license may be found at:
+    http://opensource.org/licenses/bsd-license.php
+
+  THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+  WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+  File Name: EfiFile.h
+  Adapted from: PiFirmwareFile.h
+
+  @par Revision Reference:
+  Version 1.0.
+
+**/
+
+uefi_firmware/compression/Include/ProcessorBind.h
+/* Processor or Compiler specific defines and types.
+
+Copyright (c) 2006 - 2008, Intel Corporation. All rights reserved.
+
+This program and the accompanying materials are licensed and made available
+under the terms and conditions of the BSD License which accompanies this
+distribution.  The full text of the license may be found at:
+  http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+File Name:  ProcessorBind.h
+
+Modified for uefi_firmware_parser:
+This BaseTypes includes structures from various edk2 header files.
+
+*/
+
+uefi_firmware/compression/LZMA/LzmaCompress.c
+/* LZMA Compress Implementation
+
+Copyright (c) 2012, Nikolaj Schlej. All rights reserved.
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHWARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+*/
+
+uefi_firmware/compression/LZMA/LzmaCompress.h
+/* LZMA Compress Header
+
+  Copyright (c) 2014, Nikolaj Schlej. All rights reserved.
+  This program and the accompanying materials
+  are licensed and made available under the terms and conditions of the BSD License
+  which accompanies this distribution.  The full text of the license may be found at
+  http://opensource.org/licenses/bsd-license.php
+
+  THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+  WITHWARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+  */
+
+uefi_firmware/compression/LZMA/LzmaDecompress.c
+/* LZMA Decompress Implementation
+
+Copyright (c) 2009 - 2010, Intel Corporation. All rights reserved.
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHWARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+*/
+
+uefi_firmware/compression/LZMA/LzmaDecompress.h
+/* LZMA Decompress Header
+
+  Copyright (c) 2009 - 2010, Intel Corporation. All rights reserved.
+  This program and the accompanying materials
+  are licensed and made available under the terms and conditions of the BSD License
+  which accompanies this distribution.  The full text of the license may be found at
+  http://opensource.org/licenses/bsd-license.php
+
+  THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+  WITHWARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+  */
+
+uefi_firmware/compression/LZMA/SDK/C/7zTypes.h
+/* 7zTypes.h -- Basic types
+2022-04-01 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/Bra.c
+/* Bra.c -- Converters for RISC code
+2021-02-09 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/Bra.h
+/* Bra.h -- Branch converters for executables
+2013-01-18 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/Bra86.c
+/* Bra86.c -- Converter for x86 code (BCJ)
+2021-02-09 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/Compiler.h
+/* Compiler.h
+2021-01-05 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/CpuArch.c
+/* CpuArch.c -- CPU specific code
+2021-07-13 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/CpuArch.h
+/* CpuArch.h -- CPU specific code
+2022-07-15 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzFind.c
+/* LzFind.c -- Match finder for LZ algorithms
+2021-11-29 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzFind.h
+/* LzFind.h -- Match finder for LZ algorithms
+2021-07-13 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzHash.h
+/* LzHash.h -- HASH functions for LZ algorithms
+2019-10-30 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzmaDec.c
+/* LzmaDec.c -- LZMA Decoder
+2021-04-01 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzmaDec.h
+/* LzmaDec.h -- LZMA Decoder
+2020-03-19 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzmaEnc.c
+/* LzmaEnc.c -- LZMA Encoder
+2022-07-15: Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/LzmaEnc.h
+/*  LzmaEnc.h -- LZMA Encoder
+2019-10-30 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/SDK/C/Precomp.h
+/* Precomp.h -- StdAfx
+2013-11-12 : Igor Pavlov : Public domain */
+
+uefi_firmware/compression/LZMA/UefiLzma.h
+/* LZMA UEFI header file
+
+  Copyright (c) 2009, Intel Corporation. All rights reserved.
+  This program and the accompanying materials
+  are licensed and made available under the terms and conditions of the BSD License
+  which accompanies this distribution.  The full text of the license may be found at
+  http://opensource.org/licenses/bsd-license.php
+
+  THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+  WITHWARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+*/
+
+uefi_firmware/compression/Tiano/Compress.h
+/** @file
+
+Copyright (c) 2004 - 2008, Intel Corporation. All rights reserved.<BR>
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+Module Name:
+
+  Compress.h
+
+Abstract:
+
+  Header file for compression routine.
+  Providing both EFI and Tiano Compress algorithms.
+
+**/
+
+uefi_firmware/compression/Tiano/Decompress.c
+/** @file
+
+Copyright (c) 2004 - 2018, Intel Corporation. All rights reserved.<BR>
+SPDX-License-Identifier: BSD-2-Clause-Patent
+
+Decompressor. Algorithm Ported from OPSD code (Decomp.asm)
+for Efi and Tiano compress algorithm.
+
+Based on the upstream EDK2 implementation (BaseTools/Source/C/Common/Decompress.c)
+with all security fixes for CVE-2017-5731 through CVE-2017-5735 applied.
+
+Public API adapted to use size_t parameters to match this project's Decompress.h.
+Internal state uses UINT32 throughout (matching upstream) since all bit-buffer
+arithmetic assumes 32-bit width (BITBUFSIZ = 32).
+
+--*/
+
+uefi_firmware/compression/Tiano/Decompress.h
+/** @file
+
+Copyright (c) 2006 - 2008, Intel Corporation. All rights reserved.<BR>
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+Module Name:
+
+  Decompress.h
+
+Abstract:
+
+  Header file for compression routine
+
+**/
+
+uefi_firmware/compression/Tiano/EfiCompress.c
+/** @file
+
+Copyright (c) 2006 - 2008, Intel Corporation. All rights reserved.<BR>
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+Module Name:
+
+  EfiCompress.c
+
+Abstract:
+
+  Compression routine. The compression algorithm is a mixture of
+  LZ77 and Huffman coding. LZ77 transforms the source data into a
+  sequence of Original Characters and Pointers to repeated strings.
+  This sequence is further divided into Blocks and Huffman codings
+  are applied to each Block.
+
+**/
+
+uefi_firmware/compression/Tiano/TianoCompress.c
+/** @file
+
+Copyright (c) 2006 - 2008, Intel Corporation. All rights reserved.<BR>
+This program and the accompanying materials
+are licensed and made available under the terms and conditions of the BSD License
+which accompanies this distribution.  The full text of the license may be found at
+http://opensource.org/licenses/bsd-license.php
+
+THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+
+Module Name:
+
+  TianoCompress.c
+
+Abstract:
+
+  Compression routine. The compression algorithm is a mixture of
+  LZ77 and Huffman coding. LZ77 transforms the source data into a
+  sequence of Original Characters and Pointers to repeated strings.
+  This sequence is further divided into Blocks and Huffman codings
+  are applied to each Block.
+
+**/

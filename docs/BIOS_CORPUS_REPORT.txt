@@ -1,0 +1,398 @@
+BIOS EXTRACTOR - THIRD CORPUS ROUND - 2026-12-10
+
+120 additional distinct BIOS inputs: 20 each from ASUS, Acer, Dell, HP, Lenovo and MSI.
+300 total, 50 per manufacturer; laptop generations from 2020 onward.
+All input SHA-256 values differ, including from the preceding 180 inputs.
+Ten byte-identical aliases (eight Acer, two ASUS) were excluded and replaced.
+Sources: manufacturer CDNs and vendor-published LVFS releases. See exact URLs,
+package hashes and input hashes in docs/bios-corpus-manifest.json.
+Local samples: build/bios-corpus/samples. OEM binaries are not redistributed.
+Containers were unpacked statically; no OEM updater executable was launched.
+Initial development/holdout labels remain for provenance only: the corpus was
+inspected during development and is not an independent accuracy/recall benchmark.
+
+OBSERVED AVAILABILITY (inputs containing at least one identified/direct image)
+Vendor     Inputs EC found  EC direct PD found  PD direct
+ASUS           50      50         49       0          0
+Acer           50      50         50       5          5
+Dell           50      50          0      19          0
+HP             50      32          0      10         10
+Lenovo         50      22          0       0          0
+MSI            50      50         43       0          0
+
+EC identified: 254/300; direct complete EC layout: 142/300.
+USB-PD identified: 34/300; direct complete PD layout: 15/300.
+Direct exports contain 155 EC regions (142 distinct hashes) and
+16 PD regions (9 distinct hashes). Separate locations/targets can share bytes.
+"Direct" means a supported complete zero-based file layout, not physical proof
+of chip capacity, board compatibility or successful programming.
+
+CHANGES IN THIS ROUND
+- ITE 8051/NDS32 CRC mirrors can be rebuilt with a complete dump from the same
+  board/controller. Architecture, power-on signature configuration and CRC
+  extent must match. Only the CRC-covered prefix is replaced; all other base
+  bytes, including nonempty configuration data, are preserved. No rounding,
+  guessed flash capacity or padding is used. Short mirrors remain blocked
+  from direct whole-chip export without the required base.
+- Microchip PHCM v1 digest-only layouts support full tagged-image recognition
+  and reconstruction. Boot-tag CRCs, header/code SHA-256, bounds, mapping and
+  uniqueness are checked. Encrypted payloads retain ciphertext. Records with
+  signatures requiring an unavailable external key are rejected. This does
+  not change the existing MEC1503 device-programming implementation.
+- 82 OEM EFI capsules are labeled BIOS update package instead of presenting
+  the entire container as a BIOS image. EFI header length, declared image size
+  and flags establish the container. Extracted EC/PD bytes are unchanged.
+- Detection uses format structures, declared lengths, CRCs/digests, vectors and
+  flash mappings. No model, input filename, input hash or sample offset is used
+  as a parser rule. Test manifests pin hashes only for reproducibility.
+
+This round does not increase EC/PD identification or direct-image counts on the
+same 300 inputs. It adds validated reconstruction routes and corrects capsule
+classification. All EC/PD byte hashes and boundaries match the pre-change baseline.
+The earlier round's AMI block-map, ENE, PHCM v0/v3 and CCG support is retained.
+
+VERIFICATION ACTUALLY PERFORMED
+Build: Spark 0.8.2 / 86ab1d1683c5.
+617 automated tests passed, including GUI actions with temporary QSettings and
+automatic device discovery disabled. Generated cases cover changed firmware,
+corrupt/truncated images, invalid digests/signatures, ambiguous/incompatible
+bases, preserved unrelated bytes and existing files left intact on failure.
+All 300 inputs passed source and frozen-executable analysis, 1157 individual
+region BIN exports, 300 component ZIPs and 300 programming ZIPs in each run.
+Source and executable results match. Incomplete controller components were
+rejected by direct flash-BIN export and excluded from programming ZIP contents.
+40 real ITE complete images were split at their CRC extent and rebuilt with
+their original complete images as bases; all results were byte-for-byte equal.
+12 real PHCM v1 components passed reconstruction in GENERATED tagged base
+images; these bases are test fixtures, not real same-board chip backups.
+All 52 reconstructions passed again through the final frozen executable.
+Eight earlier real-file regressions passed. 32 release hashes were verified.
+All 300 downloaded OEM packages match their pinned SHA-256 and file size.
+16 Pico firmware files were retained byte-for-byte. Source identity matches the
+build manifest. No hardware read/write/erase tests were performed for this work.
+
+CONCRETE LIMITATIONS
+- HP signed EC components around 493.2 KiB still lack a supported complete
+  flash-map reconstruction. Their RAM-load bounds do not establish chip capacity.
+  Eighteen HP inputs have no supported EC identification, including newer secure
+  boot-container layouts. A bootloader fragment is not exported as a full chip.
+- Twenty-eight Lenovo system-firmware inputs have no identified EC. Missing
+  identification does not prove the EC is absent from the source image.
+- Dell/Lenovo PHCM and partial Dell PD images need a complete same-board dump
+  for supported reconstruction. Boot tags, bootloader and board-specific data
+  cannot be recovered from an update component that does not contain them.
+- Signed PHCM v1 records needing an external verification key are not rebuilt.
+  Matching geometry is necessary but does not prove cross-board compatibility.
+- BIOS/ME and other non-controller exports retain their declared region bounds.
+  A BIOS region or update package is not necessarily a complete SPI chip dump.
+- This corpus contains OEM BIOS/update packages, not every possible SPI dump.
+  No universal-format, trained-AI, independent accuracy or physical-programming
+  claim is made. Supported controller images require the matching hardware.
+
+REPRODUCING THE CORPUS
+.venv\Scripts\python.exe devtools/fetch_bios_corpus.py build/bios-corpus
+.venv\Scripts\python.exe devtools/bios_corpus.py build/bios-corpus --tag source-check --jobs 4 --verify-exports --verify-programming
+.venv\Scripts\python.exe devtools/bios_corpus.py build/bios-corpus --tag frozen-check --jobs 4 --executable release/app/Spark.exe --verify-exports --verify-programming --compare-tag source-check
+Use new tag directories after changing the engine; cached reports bind its hash.
+
+PER-INPUT RESULTS (EC found/direct image count; PD found/direct image count)
+acer-01     2020  AN515-55 | EC 1/1 | PD 0/0
+acer-02     2021  AN515-45 | EC 2/2 | PD 0/0
+acer-03     2020  SF314-42 | EC 2/2 | PD 0/0
+acer-04     2022  AN515-58 | EC 3/2 | PD 0/0
+acer-05     2021  SF314-43 | EC 2/2 | PD 0/0
+acer-06     2022  A515-57 | EC 3/2 | PD 0/0
+acer-07     2022  A315-24P | EC 3/1 | PD 0/0
+acer-08     2022  SF514-56T | EC 1/1 | PD 0/0
+acer-09     2022  SFX14-51G | EC 1/1 | PD 0/0
+acer-10     2024  PHN16-72 | EC 2/2 | PD 0/0
+acer-11     2021  A115-32 | EC 1/1 | PD 0/0
+acer-12     2024  A14-51GM | EC 1/1 | PD 0/0
+acer-14     2023  A314-23M | EC 2/1 | PD 0/0
+acer-16     2022  A317-54 | EC 3/2 | PD 0/0
+acer-18     2023  A515-58M | EC 2/2 | PD 0/0
+acer-20     2024  ANV14-61 | EC 2/1 | PD 1/1
+acer-21     2024  ANV15-41 | EC 2/1 | PD 1/1
+acer-22     2024  ANV16-71 | EC 2/2 | PD 0/0
+acer-23     2024  PHN14-51 | EC 1/1 | PD 0/0
+acer-25     2021  SF114-34 | EC 1/1 | PD 0/0
+acer-26     2022  SF314-44 | EC 1/1 | PD 0/0
+acer-27     2022  SF314-71 | EC 1/1 | PD 0/0
+acer-28     2023  SFG14-71 | EC 2/2 | PD 0/0
+acer-29     2024  SFG14-73 | EC 1/1 | PD 0/0
+acer-30     2024  SFX14-72G | EC 1/1 | PD 1/1
+acer-31     2023  TMB514-31 | EC 1/1 | PD 0/0
+acer-32     2024  AG15-42P | EC 1/1 | PD 0/0
+acer-33     2024  AL15-62P | EC 1/1 | PD 0/0
+acer-34     2023  TMP214-55 | EC 1/1 | PD 1/1
+acer-35     2025  SF14-71T | EC 1/1 | PD 0/0
+acer-36     2024  A14-51M | EC 1/1 | PD 0/0
+acer-37     2024  A14-71GM | EC 1/1 | PD 0/0
+acer-38     2024  A14-71M | EC 1/1 | PD 0/0
+acer-39     2024  A15-51M | EC 2/2 | PD 0/0
+acer-40     2024  A17-51GM | EC 1/1 | PD 1/1
+acer-41     2024  A17-51M | EC 1/1 | PD 0/0
+acer-42     2023  A314-36M | EC 1/1 | PD 0/0
+acer-46     2023  A517-58M | EC 1/1 | PD 0/0
+acer-47     2024  A715-59G | EC 1/1 | PD 0/0
+acer-48     2024  AG14-31P | EC 1/1 | PD 0/0
+acer-49     2024  AG14-32P | EC 1/1 | PD 0/0
+acer-50     2024  AG14-71P | EC 1/1 | PD 0/0
+acer-51     2024  AG15-31P | EC 1/1 | PD 0/0
+acer-52     2024  AG15-51P | EC 1/1 | PD 0/0
+acer-53     2024  AG15-71P | EC 2/1 | PD 0/0
+acer-58     2024  ASP14-52MTN | EC 1/1 | PD 0/0
+acer-59     2023  AV15-53P | EC 2/2 | PD 0/0
+acer-60     2024  AV16-51P | EC 1/1 | PD 0/0
+acer-63     2024  NL16-71G | EC 1/1 | PD 0/0
+acer-66     2024  SFG16-72 | EC 1/1 | PD 0/0
+asus-01     2020  GA401IV | EC 1/1 | PD 0/0
+asus-02     2020  GA502IV | EC 1/1 | PD 0/0
+asus-03     2020  GU502LV | EC 1/1 | PD 0/0
+asus-04     2020  G512LV | EC 1/1 | PD 0/0
+asus-05     2020  FX506LU | EC 1/1 | PD 0/0
+asus-06     2020  UX425EA | EC 1/1 | PD 0/0
+asus-07     2020  FA506IV | EC 1/1 | PD 0/0
+asus-08     2021  G533QS | EC 1/1 | PD 0/0
+asus-09     2021  GV301QE | EC 1/1 | PD 0/0
+asus-10     2021  FX516PM | EC 1/1 | PD 0/0
+asus-11     2022  GA402RK | EC 1/1 | PD 0/0
+asus-12     2023  GA402XV | EC 1/1 | PD 0/0
+asus-13     2024  GA403UV | EC 1/1 | PD 0/0
+asus-14     2021  GU603HM | EC 1/1 | PD 0/0
+asus-15     2022  GU603ZW | EC 1/1 | PD 0/0
+asus-16     2023  GU604VI | EC 1/1 | PD 0/0
+asus-17     2023  G614JV | EC 1/1 | PD 0/0
+asus-18     2023  G814JI | EC 1/1 | PD 0/0
+asus-19     2022  FA507RM | EC 1/1 | PD 0/0
+asus-20     2023  FA507NV | EC 1/1 | PD 0/0
+asus-21     2023  FA617NS | EC 1/1 | PD 0/0
+asus-22     2022  FX507ZM | EC 1/1 | PD 0/0
+asus-23     2022  UX3402ZA | EC 1/1 | PD 0/0
+asus-24     2024  UX3405MA | EC 1/1 | PD 0/0
+asus-25     2023  X1504VA | EC 1/1 | PD 0/0
+asus-26     2022  X1502ZA | EC 1/1 | PD 0/0
+asus-27     2023  M1605YA | EC 1/1 | PD 0/0
+asus-28     2022  G513RM | EC 1/1 | PD 0/0
+asus-29     2022  G733ZW | EC 1/1 | PD 0/0
+asus-30     2023  GV601VI | EC 1/1 | PD 0/0
+asus-33     2022  H7600ZM | EC 1/1 | PD 0/0
+asus-34     2022  GZ301ZE | EC 1/1 | PD 0/0
+asus-35     2020  UX363EA | EC 1/1 | PD 0/0
+asus-36     2020  UX325EA | EC 1/1 | PD 0/0
+asus-37     2021  UM425QA | EC 1/0 | PD 0/0
+asus-38     2021  K3500PH | EC 1/1 | PD 0/0
+asus-39     2023  K6602VV | EC 1/1 | PD 0/0
+asus-40     2023  K5504VA | EC 1/1 | PD 0/0
+asus-41     2023  H7604JV | EC 1/1 | PD 0/0
+asus-42     2021  M3500QC | EC 1/1 | PD 0/0
+asus-43     2024  S5506MA | EC 1/1 | PD 0/0
+asus-44     2023  UX5304VA | EC 1/1 | PD 0/0
+asus-45     2024  UX8406MA | EC 1/1 | PD 0/0
+asus-46     2024  GU605MI | EC 1/1 | PD 0/0
+asus-47     2023  G834JY | EC 1/1 | PD 0/0
+asus-48     2024  FA608WI | EC 1/1 | PD 0/0
+asus-49     2022  FX517ZM | EC 1/1 | PD 0/0
+asus-50     2023  X1605VA | EC 1/1 | PD 0/0
+asus-51     2022  UX7602ZM | EC 1/1 | PD 0/0
+asus-52     2023  UX6404VV | EC 1/1 | PD 0/0
+dell-01     2020  XPS 13 9300 | EC 4/0 | PD 0/0
+dell-02     2020  XPS 13 9310 | EC 4/0 | PD 1/0
+dell-03     2021  XPS 15 9510, Precision 5560 | EC 4/0 | PD 2/0
+dell-04     2020  XPS 17 9700, Precision 5750 | EC 4/0 | PD 3/0
+dell-05     2021  Latitude 5420 | EC 4/0 | PD 0/0
+dell-06     2021  Latitude 7320, Latitude 7420, Latitude 7520 | EC 4/0 | PD 0/0
+dell-07     2022  Latitude 9430 | EC 4/0 | PD 1/0
+dell-08     2022  G15 5520/5521 | EC 16/0 | PD 0/0
+dell-09     2022  Inspiron 14 5420, Inspiron 16 5620, Vostro 5620 | EC 8/0 | PD 1/0
+dell-10     2022  XPS 9320 | EC 4/0 | PD 0/0
+dell-11     2021  Latitude 5520 | EC 4/0 | PD 0/0
+dell-12     2023  Latitude 5540,Precision 3580 | EC 8/0 | PD 1/0
+dell-13     2022  XPS 15 9520, Precision 5570 | EC 8/0 | PD 2/0
+dell-14     2023  Latitude 7440, Latitude 7440, Latitude 7440, Latitude 7640 | EC 4/0 | PD 0/0
+dell-15     2024  Latitude 5550,Precision 3590,Precision 3591 | EC 4/0 | PD 0/0
+dell-16     2021  G15 5510 | EC 4/0 | PD 1/0
+dell-17     2020  Precision 5550 | EC 4/0 | PD 3/0
+dell-18     2022  Latitude 5530 | EC 4/0 | PD 0/0
+dell-19     2022  Latitude 5430 | EC 16/0 | PD 0/0
+dell-20     2023  Latitude 5440, Latitude 5440, Precision 3480 | EC 4/0 | PD 0/0
+dell-21     2023  G15 5530 G16 7630 | EC 16/0 | PD 0/0
+dell-22     2022  Latitude 7330, Latitude 7330, Latitude 7430, Latitude 7430, Latitude 7530 | EC 4/0 | PD 0/0
+dell-23     2021  Inspiron 14 5410,Inspiron 14 5418,Inspiron 15 5510,Inspiron 15 5518,Vostro 14 5410,Vostro 15 5510 | EC 4/0 | PD 1/0
+dell-24     2024  Inspiron 14 5440,Vostro 14 3440 | EC 4/0 | PD 0/0
+dell-25     2022  XPS 17 9720 ,Precision 5770 | EC 4/0 | PD 2/0
+dell-26     2021  Latitude 5430 Rugged | EC 4/0 | PD 0/0
+dell-27     2023  Inspiron 14 5430,Inspiron 14 7430 2-in-1,Inspiron 16 5630,Inspiron 16 7630 2-in-1,Vostro 16 5630 | EC 8/0 | PD 2/0
+dell-28     2021  Precision 7560,Precision 7760 | EC 4/0 | PD 1/0
+dell-29     2022  Precision 7670, Precision 7770 | EC 16/0 | PD 2/0
+dell-30     2024  XPS 13 9340 | EC 4/0 | PD 0/0
+dell-31     2022  Latitude 5330,Latitude 5330 | EC 4/0 | PD 0/0
+dell-32     2021  G15 5511 | EC 16/0 | PD 4/0
+dell-33     2022  Latitude 5431, Precision 3470 | EC 4/0 | PD 0/0
+dell-34     2023  Latitude 3440,Latitude 3540 | EC 8/0 | PD 0/0
+dell-35     2021  Latitude 3120 | EC 4/0 | PD 0/0
+dell-36     2020  Latitude 9410 | EC 4/0 | PD 0/0
+dell-37     2020  Latitude 9510 | EC 4/0 | PD 0/0
+dell-38     2023  Precision 7680, Precision 7780 | EC 16/0 | PD 2/0
+dell-39     2022  Latitude 3330 | EC 4/0 | PD 1/0
+dell-40     2021  Latitude 9520 | EC 4/0 | PD 0/0
+dell-41     2024  Latitude 5450 | EC 4/0 | PD 0/0
+dell-42     2021  Latitude 3420, Latitude 3520 | EC 4/0 | PD 1/0
+dell-43     2024  Latitude 5550 | EC 4/0 | PD 0/0
+dell-44     2022  Latitude 9330 | EC 4/0 | PD 0/0
+dell-45     2024  Latitude 9450 2-in-1 | EC 4/0 | PD 0/0
+dell-46     2024  Latitude 7450 | EC 4/0 | PD 0/0
+dell-47     2020  Latitude 5310 | EC 4/0 | PD 0/0
+dell-48     2024  Latitude 7350 | EC 4/0 | PD 0/0
+dell-49     2024  Latitude 5350,Latitude 5350 | EC 4/0 | PD 0/0
+dell-50     2021  Latitude 9420, Latitude 9420 | EC 4/0 | PD 1/0
+hp-01       2020  EliteBook 840 G7 | EC 2/0 | PD 1/1
+hp-02       2021  EliteBook 840 G8 | EC 2/0 | PD 0/0
+hp-03       2021  EliteBook x360 830 G8 | EC 2/0 | PD 1/1
+hp-04       2021  Elite Dragonfly G2 | EC 2/0 | PD 0/0
+hp-05       2021  ZBook Studio G8 | EC 4/0 | PD 1/1
+hp-06       2021  ZBook Fury G8 | EC 2/0 | PD 1/1
+hp-07       2022  EliteBook 840 G9 | EC 1/0 | PD 1/1
+hp-08       2022  EliteBook 845 G9 | EC 1/0 | PD 0/0
+hp-09       2022  ZBook Fury G9 | EC 2/0 | PD 1/1
+hp-10       2023  ZBook Power G10 A | EC 2/0 | PD 0/0
+hp-11       2020  EliteBook 8x0/8x0 Aero/Zbook Firefly G7 Notebook PC S73 | EC 2/0 | PD 1/1
+hp-12       2021   EliteBook 8x0/8x0 Aero/Zbook Firefly G8 Notebook PC T39 | EC 2/0 | PD 0/0
+hp-13       2021  EliteBook 8x0/8x0 Aero/Zbook Firefly G8 Notebook PC T76 | EC 2/0 | PD 1/1
+hp-14       2021  Commercial Laptop T91 Family | EC 4/0 | PD 0/0
+hp-15       2021  EliteBook x360 1030/1040 G8 Notebook PC T93 | EC 2/0 | PD 0/0
+hp-16       2022  EliteBook 8x0/1040/Zbook Firefly/x360 1040 2-in-1 G9 Notebook PC U71 | EC 1/0 | PD 0/0
+hp-17       2022  EliteBook 840 G9 Notebook PC U76 | EC 1/0 | PD 0/0
+hp-18       2022  Elite Dragonfly G3 Notebook PC U90 | EC 1/0 | PD 0/0
+hp-19       2022  ProBook mt440 G9 Mobile Thin Client U91 | EC 1/0 | PD 0/0
+hp-20       2022  Elite Dragonfly Folio 13.5 inch G3 2-in-1 Notebook PC U93 | EC 2/0 | PD 1/1
+hp-21       2022  ZBook Studio G9 Mobile Workstation PC U99 | EC 2/0 | PD 2/2
+hp-22       2023  EliteBook 8x0/1040/Zbook Firefly/x360 830/1040 2-in-1 G10 Notebook PC V70 | EC 2/0 | PD 0/0
+hp-23       2023  EliteBook 8x5 G10 Notebook PC V82 | EC 2/0 | PD 0/0
+hp-24       2023  EliteBook 835 G10 Notebook PC V83 | EC 2/0 | PD 0/0
+hp-25       2023  Elite Dragonfly 13.5 inch G4 Notebook PC V90 | EC 2/0 | PD 0/0
+hp-26       2023  ZBook Fury G10 Mobile Workstation PC V96 | EC 2/0 | PD 0/0
+hp-27       2023  ZBook Power 15.6 inch G10 Mobile Workstation PC V97 | EC 2/0 | PD 0/0
+hp-28       2023  ZBook Studio G10 Mobile Workstation PC V99 | EC 2/0 | PD 0/0
+hp-29       2024  Elite x360-830/830/840/860 13/14/16 inch G11 Notebook PC, ZBook Firefly 14/16 inch G11 Mobile Workstation PC W70 | EC 0/0 | PD 0/0
+hp-30       2024  ProBook 440/460 14/16 inch G11 Notebook PC W72 | EC 0/0 | PD 0/0
+hp-31       2024  EliteBook 630/640/660 13.3/14/16 inch G11 Notebook PC W74 | EC 0/0 | PD 0/0
+hp-32       2024  EliteBook 6x5 G11 Notebook PC W77 | EC 2/0 | PD 0/0
+hp-33       2024  ProBook 4x5 G11 Notebook PC W78 | EC 2/0 | PD 0/0
+hp-34       2024  EliteBook 8x5 G11 Notebook PC W82 | EC 0/0 | PD 0/0
+hp-35       2024  EliteBook 835 13 inch G11 Notebook PC W83 | EC 0/0 | PD 0/0
+hp-36       2024  ZBook Power 16 inch G11 A Mobile Workstation PC W85 | EC 0/0 | PD 0/0
+hp-37       2024  EliteBook x360-1040/1040 14 inch G11 Notebook PC W90 | EC 0/0 | PD 0/0
+hp-38       2024  ZBook Fury 16 G11 Mobile Workstation PC W96 | EC 2/0 | PD 0/0
+hp-39       2024  ZBook Power 16 inch G11 Mobile Workstation PC W97  | EC 0/0 | PD 0/0
+hp-40       2024  ZBook Fury 16 G11 Mobile Workstation PC W98 | EC 2/0 | PD 0/0
+hp-41       2024  ZBook Studio 16 inch G11 Mobile Workstation PC W99 | EC 0/0 | PD 0/0
+hp-42       2025  EliteBook 8 G1i 13/14/16 inch Notebook AI/Workstation PC X70 | EC 0/0 | PD 0/0
+hp-43       2025  ProBook 4 G1i 14/16 inch Notebook AI PC X72 | EC 0/0 | PD 0/0
+hp-44       2025  EliteBook 6 G1i Notebook AI PC X74 | EC 0/0 | PD 0/0
+hp-45       2025  Elitebook 645 G1a Notebook PC X76 | EC 0/0 | PD 0/0
+hp-46       2025  EliteBook 6x5 G1a Notebook PC X77 | EC 0/0 | PD 0/0
+hp-47       2025  ProBook 4x5 G1a Notebook PC X78 | EC 0/0 | PD 0/0
+hp-48       2025  EliteBook 8 G1a 13 inch Notebook AI PC X81 | EC 0/0 | PD 0/0
+hp-49       2025  EliteBook/ZBook 8 G1a/ah 14/16 inch Notebook/Workstation PC X82 | EC 0/0 | PD 0/0
+hp-50       2025  EliteBook 8 G1a 13 inch Notebook AI PC X83 | EC 0/0 | PD 0/0
+lenovo-01   2020  ThinkPad T14 Gen 1 Intel | EC 0/0 | PD 0/0
+lenovo-02   2020  ThinkPad T14 Gen 1 AMD | EC 1/0 | PD 0/0
+lenovo-03   2020  ThinkPad X1 Carbon Gen 8 | EC 0/0 | PD 0/0
+lenovo-04   2020  ThinkPad P1 Gen 3 | EC 0/0 | PD 0/0
+lenovo-05   2020  ThinkPad L14 Gen 1 | EC 0/0 | PD 0/0
+lenovo-06   2021  ThinkPad P15 Gen 2 | EC 0/0 | PD 0/0
+lenovo-07   2021  ThinkPad T14s Gen 2 Intel | EC 0/0 | PD 0/0
+lenovo-08   2022  ThinkPad E14 Gen 4 | EC 0/0 | PD 0/0
+lenovo-09   2022  ThinkPad X1 Carbon Gen 10 | EC 0/0 | PD 0/0
+lenovo-10   2022  ThinkPad T14 Gen 3 AMD | EC 1/0 | PD 0/0
+lenovo-11   2021  ThinkPad T14 Gen 2 / P14s Gen 2 / T15 Gen 2 / P15s Gen 2 | EC 0/0 | PD 0/0
+lenovo-12   2021  ThinkPad T15p Gen 2i/ P15v Gen 2i | EC 0/0 | PD 0/0
+lenovo-13   2022  ThinkPad T14 Gen 3 / P14s Gen 3 / T16 Gen 1 / P16s Gen 1 | EC 0/0 | PD 0/0
+lenovo-14   2022  ThinkPad T14s Gen 3 / X13 Gen 3 | EC 0/0 | PD 0/0
+lenovo-15   2022  ThinkPad P15v Gen 3/ T15p Gen 3 | EC 0/0 | PD 0/0
+lenovo-16   2022  ThinkPad X1 Nano Gen 2 | EC 0/0 | PD 0/0
+lenovo-17   2022  ThinkPad P1 Gen 5/X1 Extreme Gen 5 | EC 0/0 | PD 0/0
+lenovo-18   2022  ThinkPad P15v Gen 3 AMD | EC 1/0 | PD 0/0
+lenovo-19   2023  ThinkPad X1 Nano Gen 3 | EC 1/0 | PD 0/0
+lenovo-20   2023  ThinkPad X13 Yoga Gen 4 / X13 Gen 4 | EC 1/0 | PD 0/0
+lenovo-21   2023  ThinkPad T14s Gen 4 | EC 1/0 | PD 0/0
+lenovo-22   2023  ThinkPad T14 Gen 4 / P14s Gen 4 / T16 Gen 2 / P16s Gen 2 | EC 1/0 | PD 0/0
+lenovo-23   2023  ThinkPad P16 Gen 2 | EC 0/0 | PD 0/0
+lenovo-24   2021  ThinkPad P1 Gen 4/X1 Extreme Gen 4 | EC 0/0 | PD 0/0
+lenovo-25   2024  ThinkPad P16v Gen 2 | EC 0/0 | PD 0/0
+lenovo-26   2024  ThinkPad X13 2-in-1 Gen 5/X13 Gen 5 | EC 1/0 | PD 0/0
+lenovo-27   2024  ThinkPad T14s Gen 5 | EC 1/0 | PD 0/0
+lenovo-28   2024  ThinkPad T14 Gen 5 / T16 Gen 3 | EC 1/0 | PD 0/0
+lenovo-29   2021  ThinkPad T14/P14s Gen 2 AMD | EC 1/0 | PD 0/0
+lenovo-30   2023  ThinkPad T14/P14s Gen 4 T16/P16s Gen 2 AMD | EC 1/0 | PD 0/0
+lenovo-31   2020  ThinkPad L14 AMD / L15 AMD | EC 1/0 | PD 0/0
+lenovo-32   2020  ThinkPad X13/T14s Gen 1 AMD | EC 1/0 | PD 0/0
+lenovo-33   2021  ThinkPad L13-Gen2  | EC 0/0 | PD 0/0
+lenovo-34   2021  ThinkPad L14 Gen 2 / L15 Gen 2 | EC 0/0 | PD 0/0
+lenovo-35   2021  ThinkPad L14 AMD Gen2 / L15 AMD Gen2 | EC 1/0 | PD 0/0
+lenovo-36   2021  ThinkPad X13/T14s Gen 2 AMD | EC 1/0 | PD 0/0
+lenovo-37   2021  ThinkPad L13-Gen2 | EC 0/0 | PD 0/0
+lenovo-38   2022  ThinkPad L13YogaGen3 | EC 1/0 | PD 0/0
+lenovo-39   2022  ThinkPad L13Gen3 | EC 0/0 | PD 0/0
+lenovo-40   2022  ThinkPad L14 and L15 Gen3 | EC 0/0 | PD 0/0
+lenovo-41   2022  ThinkPad L14L15 Gen3 AMD | EC 1/0 | PD 0/0
+lenovo-42   2022  ThinkPad X13 Yoga Gen 3 | EC 0/0 | PD 0/0
+lenovo-43   2022  ThinkPad X13/T14s Gen 3 AMD | EC 1/0 | PD 0/0
+lenovo-44   2023  ThinkPad L14 Gen 4 / L15 Gen 4 | EC 0/0 | PD 0/0
+lenovo-45   2023  ThinkPad L1415 Gen 4 AMD | EC 1/0 | PD 0/0
+lenovo-46   2023  ThinkPad L13 Gen 4 AMD | EC 1/0 | PD 0/0
+lenovo-47   2023  ThinkPad L13 Gen 4/L13 Yoga Gen 4/S2 Gen 8/S2 Yoga Gen 8 | EC 0/0 | PD 0/0
+lenovo-48   2023  ThinkPad X13 Gen 4 | EC 1/0 | PD 0/0
+lenovo-49   2023  ThinkPad E14 Gen 5/ThinkPad R14 Gen 5/ThinkPad E16 Gen 1 intel | EC 0/0 | PD 0/0
+lenovo-50   2024  ThinkPad T14p Gen 2/P14s Gen 5/P16s Gen 3 | EC 0/0 | PD 0/0
+msi-01      2021  GP76 Leopard 11UX | EC 1/1 | PD 0/0
+msi-02      2020  GS66 Stealth 10SFS | EC 1/1 | PD 0/0
+msi-03      2021  GF65 Thin 10UE | EC 1/1 | PD 0/0
+msi-04      2020  Modern 14 B4MW | EC 1/1 | PD 0/0
+msi-05      2021  Alpha 15 B5EEK | EC 1/1 | PD 0/0
+msi-06      2021  Pulse GL66 11UEK | EC 1/1 | PD 0/0
+msi-07      2025  Vector 16 HX AI A2XWHG | EC 1/1 | PD 0/0
+msi-08      2021  Stealth 15M A11UEK | EC 1/1 | PD 0/0
+msi-09      2020  Bravo 15 A4DDR | EC 1/1 | PD 0/0
+msi-10      2023  Bravo 15 C7VE | EC 1/0 | PD 0/0
+msi-11      2020  GF75 Thin 10SCSR | EC 1/1 | PD 0/0
+msi-12      2023  Cyborg 15 A12V | EC 1/0 | PD 0/0
+msi-13      2023  Raider GE78HX 13VH | EC 1/1 | PD 0/0
+msi-14      2023  Katana 15 B13VFK | EC 1/1 | PD 0/0
+msi-15      2022  Raider GE66 12U | EC 1/1 | PD 0/0
+msi-16      2022  Raider GE76 12U | EC 1/1 | PD 0/0
+msi-17      2022  Titan GT77 12U | EC 1/1 | PD 0/0
+msi-18      2022  Stealth GS77 12U | EC 1/1 | PD 0/0
+msi-19      2022  Vector GP66 12UGSO | EC 1/1 | PD 0/0
+msi-20      2022  Vector GP76 12U | EC 1/1 | PD 0/0
+msi-21      2022  Katana GF66 12UE | EC 1/1 | PD 0/0
+msi-22      2022  Katana GF66 12UC | EC 2/2 | PD 0/0
+msi-23      2020  GE66 Raider 10SF | EC 1/1 | PD 0/0
+msi-24      2021  GE76 Raider 10UG | EC 1/1 | PD 0/0
+msi-25      2023  Alpha 17 C7V | EC 2/0 | PD 0/0
+msi-26      2022  Modern 15 B12M | EC 1/1 | PD 0/0
+msi-27      2021  Delta 15 A5EFK | EC 1/1 | PD 0/0
+msi-28      2022  Prestige 15 A12U | EC 1/1 | PD 0/0
+msi-29      2022  Creator Z16 A12UET | EC 1/1 | PD 0/0
+msi-30      2021  Creator Z16 A11UET | EC 1/1 | PD 0/0
+msi-31      2025  Crosshair A16 HX D8WGKG | EC 2/0 | PD 0/0
+msi-32      2025  Stealth 16 AI A2HWGG | EC 1/1 | PD 0/0
+msi-33      2025  Stealth 18 HX AI A2XWJG | EC 1/1 | PD 0/0
+msi-34      2025  Stealth A16 AI+ A3HWHG | EC 1/0 | PD 0/0
+msi-35      2025  Stealth A16 AI+ A3XWGG | EC 1/0 | PD 0/0
+msi-36      2025  Titan 18 HX AI A2XWIG | EC 1/1 | PD 0/0
+msi-37      2024  Stealth 16 AI Studio A1VHG | EC 1/1 | PD 0/0
+msi-38      2024  Stealth 16 AI Studio A1VFG | EC 1/1 | PD 0/0
+msi-39      2024  Stealth 16 MercedesAMG A1VGG | EC 1/1 | PD 0/0
+msi-40      2024  Stealth 14 AI Studio A1VGG | EC 1/1 | PD 0/0
+msi-41      2024  Stealth A16 AI+ A3HVGG | EC 1/0 | PD 0/0
+msi-42      2023  Stealth 16 Studio A13VF | EC 1/1 | PD 0/0
+msi-43      2023  Stealth 14 Studio A13VF | EC 1/1 | PD 0/0
+msi-44      2020  GT76 Titan DT 10SFS | EC 1/1 | PD 0/0
+msi-45      2020  GT76 Titan 10SF | EC 1/1 | PD 0/0
+msi-46      2022  Modern 14 C12MO | EC 1/1 | PD 0/0
+msi-47      2023  Modern 14 H D13M | EC 1/1 | PD 0/0
+msi-48      2024  Summit E16 AI Studio A1VFTG | EC 1/1 | PD 0/0
+msi-49      2024  Prestige 14 AI Evo C1MG | EC 1/1 | PD 0/0
+msi-50      2023  Prestige 16 AI Evo B1MG | EC 1/1 | PD 0/0

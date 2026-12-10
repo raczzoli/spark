@@ -47,8 +47,8 @@ class PDGuiTests(unittest.TestCase):
             self.pd.size.setEditText(f"{capacity // 1024} KiB")
 
     def test_tab_order_and_shared_interface(self):
-        self.assertEqual([self.w.workspaces.tabText(i) for i in range(3)],
-                         ["EC Programmer", "PD Controller", "Battery Analyzer"])
+        self.assertEqual([self.w.workspaces.tabText(i) for i in range(4)],
+                         ["EC Programmer", "PD Controller", "BIOS Utils", "Battery Analyzer"])
         self.assertIs(self.pd.port, self.w.port)
         self.assertEqual(self.pd.model.placeholderText(), "Select model")
         self.assertEqual(self.pd.model.currentIndex(), -1)
@@ -233,10 +233,12 @@ class PDGuiTests(unittest.TestCase):
             self.pd.on_finished("pd_read", (self.identity, bytes(4096)))
         self.assertFalse(self.w.workspaces.isTabEnabled(0))
         self.assertFalse(self.w.workspaces.isTabEnabled(2))
+        self.assertFalse(self.w.workspaces.isTabEnabled(3))
         self.assertTrue(self.w.workspaces.isTabEnabled(1))
         self.pd.discard_read()
         self.assertTrue(self.w.workspaces.isTabEnabled(0))
         self.assertTrue(self.w.workspaces.isTabEnabled(2))
+        self.assertTrue(self.w.workspaces.isTabEnabled(3))
 
     def test_cancelled_save_keeps_read_and_existing_backup_cannot_be_overwritten(self):
         self.connect()
