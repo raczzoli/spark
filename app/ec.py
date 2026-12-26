@@ -5,6 +5,7 @@
 
 No model-specific identification is implied by the returned numeric CHIPID.
 """
+from functools import partial
 import hashlib
 import time
 from pathlib import Path
@@ -13,11 +14,28 @@ from .transport import TransportError
 from .geometry import PAGE_SIZE, FLASH_SIZES, MAX_FLASH_SIZE
 
 CMD, DATA, BLOCK = 0x5A, 0x35, 0x79
-MAX_READ = 1024 * 1024
 
 
 class FlashError(RuntimeError):
     pass
+
+
+def fast_block_size(bus, method):
+    """Choose the largest Pico command available, or use register-level USB."""
+    if method == "aai_legacy":
+        if hasattr(bus, "fast_aai256_available") and bus.fast_aai256_available():
+            return 256
+        if hasattr(bus, "fast_aai_available") and bus.fast_aai_available():
+            return 64
+    elif method == "aai_v2":
+        if hasattr(bus, "fast_aai_v2_256_available") and bus.fast_aai_v2_256_available():
+            return 256
+        if hasattr(bus, "fast_aai_v2_available") and bus.fast_aai_v2_available():
+            return 64
+    elif method == "page_program":
+        if hasattr(bus, "fast_page_available") and bus.fast_page_available():
+            return 64
+    return None
 
 
 class ECProbe:
@@ -171,30 +189,34 @@ class ECProbe:
         """Program selected capacity with the identified flash command set."""
         if len(data) not in FLASH_SIZES:
             raise FlashError("Image size is not a selectable flash capacity")
-        if protocol.program_method == "page_program":
+        method = protocol.program_method
+        block_size = fast_block_size(self.bus, method)
+        if block_size:
+            self._write_fast(data, method, block_size, progress)
+        elif method == "page_program":
             self._write_pages(data, progress)
-            return
-        if protocol.program_method == "aai_v2":
+        elif method == "aai_v2":
             self._write_aai_v2(data, progress)
-            return
-        if protocol.program_method != "aai_legacy":
+        elif method == "aai_legacy":
+            self._write_aai_legacy(data, progress)
+        else:
             raise FlashError("Unsupported programming method")
-        if (hasattr(self.bus, "fast_aai256_available") and
-                self.bus.fast_aai256_available()):
-            for address in range(0, len(data), 256):
-                block = data[address:address + 256]
-                if block != b"\xff" * 256:
-                    self.bus.program256(address, block)
-                progress(address + 256, len(data))
-            return
-        if (hasattr(self.bus, "fast_aai_available") and
-                self.bus.fast_aai_available()):
-            for address in range(0, len(data), 64):
-                block = data[address:address + 64]
-                if block != b"\xff" * 64:
-                    self.bus.program64(address, block)
-                progress(address + 64, len(data))
-            return
+
+    def _write_fast(self, data, method, size, progress):
+        if method == "aai_legacy":
+            program = self.bus.program256 if size == 256 else self.bus.program64
+        elif method == "aai_v2":
+            program = self.bus.program_v2_256 if size == 256 else self.bus.program_v2_64
+        else:
+            program = partial(self.bus.program_v2_64, page_program=True)
+        erased = b"\xff" * size
+        for address in range(0, len(data), size):
+            block = data[address:address + size]
+            if block != erased:
+                program(address, block)
+            progress(address + size, len(data))
+
+    def _write_aai_legacy(self, data, progress):
         self._follow_mode()
         refreshed = time.monotonic()
         quick_active = False
@@ -238,22 +260,6 @@ class ECProbe:
 
     def _write_aai_v2(self, data, progress):
         """DX AAI sequence: first word on DATA, remainder in quick block mode."""
-        if (hasattr(self.bus, "fast_aai_v2_256_available") and
-                self.bus.fast_aai_v2_256_available()):
-            for address in range(0, len(data), 256):
-                block = data[address:address + 256]
-                if block != b"\xff" * 256:
-                    self.bus.program_v2_256(address, block)
-                progress(address + 256, len(data))
-            return
-        if (hasattr(self.bus, "fast_aai_v2_available") and
-                self.bus.fast_aai_v2_available()):
-            for address in range(0, len(data), 64):
-                block = data[address:address + 64]
-                if block != b"\xff" * 64:
-                    self.bus.program_v2_64(address, block)
-                progress(address + 64, len(data))
-            return
         self._follow_mode()
         try:
             for address in range(0, len(data), 64):
@@ -279,14 +285,6 @@ class ECProbe:
 
     def _write_pages(self, data, progress):
         """KGD SPI page program; each 64-byte transaction stays within a page."""
-        if (hasattr(self.bus, "fast_page_available") and
-                self.bus.fast_page_available()):
-            for address in range(0, len(data), 64):
-                block = data[address:address + 64]
-                if block != b"\xff" * 64:
-                    self.bus.program_v2_64(address, block, page_program=True)
-                progress(address + 64, len(data))
-            return
         self._follow_mode()
         try:
             for address in range(0, len(data), 64):
@@ -317,13 +315,11 @@ class ECProbe:
             progress(address + PAGE_SIZE, len(expected))
 
     def read_flash(self, size, progress=lambda done, total: None):
-        if size < 256 or size > MAX_READ or size % 256:
+        if size < PAGE_SIZE or size > MAX_FLASH_SIZE or size % PAGE_SIZE:
             raise ValueError("Size must be a multiple of 256 bytes, up to 1 MiB")
         if self.page_mode:
-            if size > MAX_FLASH_SIZE:
-                raise ValueError("Current page reader is limited to 1 MiB")
             result = bytearray()
-            for address in range(0, size, 256):
+            for address in range(0, size, PAGE_SIZE):
                 result.extend(self.bus.read_page(address))
                 progress(len(result), size)
             return bytes(result)

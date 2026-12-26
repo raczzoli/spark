@@ -43,15 +43,29 @@ def parse_v0(data):
     return layout
 
 
-def tagged_v0(data):
+def _tagged_records(data, parse):
     if len(data) not in {kib * 1024 for kib in (64, 128, 256, 512, 1024)}:
         raise ValueError('Select a complete Microchip flash dump at its original chip capacity.')
-    records = [(offset, parse_v0(memoryview(data)[offset:])) for offset in tag_offsets(data)]
+    records = [(offset, parse(memoryview(data)[offset:])) for offset in tag_offsets(data)]
     ordered = sorted(records)
     if any(offset + layout.end > following for (offset, layout), (following, _) in
            zip(ordered, ordered[1:])):
         raise ValueError('The Microchip boot images overlap.')
     return records
+
+
+def tagged_flash(data):
+    """Return the first complete, validated PHCM flash layout in detection order."""
+    for version, parser in ((0, tagged_v0), (1, tagged_v1), (3, tagged_v3)):
+        try:
+            return version, parser(data)
+        except ValueError:
+            continue
+    return None, []
+
+
+def tagged_v0(data):
+    return _tagged_records(data, parse_v0)
 
 
 def can_rebuild(data, role):
@@ -132,13 +146,7 @@ def parse_v3(data):
 
 
 def tagged_v3(data):
-    if len(data) not in {kib * 1024 for kib in (64, 128, 256, 512, 1024)}:
-        raise ValueError('Select a complete Microchip flash dump at its original chip capacity.')
-    records = [(offset, parse_v3(memoryview(data)[offset:])) for offset in tag_offsets(data)]
-    ordered = sorted(records)
-    if any(offset + layout.end > following for (offset, layout), (following, _) in zip(ordered, ordered[1:])):
-        raise ValueError('The Microchip boot images overlap.')
-    return records
+    return _tagged_records(data, parse_v3)
 
 
 def rebuild_v3(component, base):
@@ -203,13 +211,7 @@ def parse_v1(data):
 
 
 def tagged_v1(data):
-    if len(data) not in {kib * 1024 for kib in (64, 128, 256, 512, 1024)}:
-        raise ValueError('Select a complete Microchip flash dump at its original chip capacity.')
-    records = [(offset, parse_v1(memoryview(data)[offset:])) for offset in tag_offsets(data)]
-    ordered = sorted(records)
-    if any(offset + layout.end > following for (offset, layout), (following, _) in zip(ordered, ordered[1:])):
-        raise ValueError('The Microchip boot images overlap.')
-    return records
+    return _tagged_records(data, parse_v1)
 
 
 def rebuild_v1(component, base):

@@ -166,23 +166,22 @@ class PDPage(QScrollArea):
     def context(self):
         return self.port.generation, self.sda.value(), self.scl.value(), self.model.currentText()
 
-    def configuration_changed(self):
+    def _reset_identity(self):
         self.identity = None
         self._address = None
         self.reset_capacity()
         self.identity_label.setText("PD controller not connected")
         self.identity_details.clear()
+
+    def configuration_changed(self):
+        self._reset_identity()
         for name in ("sda", "scl"):
             self.settings.setValue(f"pd/{name}", getattr(self, name).value())
         self.update_controls()
         self.state_changed.emit()
 
     def port_changed(self):
-        self.identity = None
-        self._address = None
-        self.reset_capacity()
-        self.identity_label.setText("PD controller not connected")
-        self.identity_details.clear()
+        self._reset_identity()
         self.update_controls()
 
     def reset_capacity(self):
@@ -202,11 +201,6 @@ class PDPage(QScrollArea):
         if model is None:
             self.memory_note.clear()
             return
-        self.memory_note.setText(
-            f"{model.name} uses external SPI flash. Before reading, locate the flash chip on the board, "
-            "determine its capacity from its marking or datasheet, and select Size."
-            if model.external_spi else
-            f"{model.name} stores firmware in internal flash. The memory size is set automatically for this model.")
         if model.protocol == "ccg_hpi":
             self.memory_note.setText(
                 f"{model.name} has {model.capacity // 1024} KiB of internal flash. Read saves the firmware region after "
@@ -219,6 +213,13 @@ class PDPage(QScrollArea):
             self.memory_note.setText(
                 f"{model.name} stores {model.capacity} bytes of configuration in internal NVM. Read, Write and Erase access this "
                 "configuration, not executable firmware. Size is fixed. Power-cycle the controller after writing to load the settings.")
+        elif model.external_spi:
+            self.memory_note.setText(
+                f"{model.name} uses external SPI flash. Before reading, locate the flash chip on the board, "
+                "determine its capacity from its marking or datasheet, and select Size.")
+        else:
+            self.memory_note.setText(
+                f"{model.name} stores firmware in internal flash. The memory size is set automatically for this model.")
 
     @staticmethod
     def size_text(size):
@@ -278,15 +279,41 @@ class PDPage(QScrollArea):
         self.badge.setProperty("state", "busy" if active else "connected" if self.identity else "idle")
         self.badge.style().unpolish(self.badge)
         self.badge.style().polish(self.badge)
-        self.hint.setText("Save the read or discard it to continue." if pending else
-                          "Select the capacity of the external SPI flash on this board."
-                          if self.identity is not None and self._capacity is None else
-                          "Ready to read, write or erase the firmware region; bootloader preserved."
-                          if self.identity and model and model.protocol == "ccg_hpi" else
-                          "Ready to read, write or erase the 40-byte configuration NVM."
-                          if self.identity and model and model.protocol == "st_nvm" else
-                          "Ready to read, write or erase the selected flash range." if self.identity else
-                          "Select the controller model, check the wiring, then connect to PD.")
+        self.hint.setText(self._operation_hint(model))
+
+    def _operation_hint(self, model):
+        if self.pending_read is not None:
+            return "Save the read or discard it to continue."
+        if self.identity is None:
+            return "Select the controller model, check the wiring, then connect to PD."
+        if self._capacity is None:
+            return "Select the capacity of the external SPI flash on this board."
+        if model and model.protocol == "ccg_hpi":
+            return "Ready to read, write or erase the firmware region; bootloader preserved."
+        if model and model.protocol == "st_nvm":
+            return "Ready to read, write or erase the 40-byte configuration NVM."
+        return "Ready to read, write or erase the selected flash range."
+
+    def _choose_image(self, model, capacity, memory_range):
+        image_path, _ = QFileDialog.getOpenFileName(
+            self, "Select PD flash image", self.settings.value("pd/image_dir", ""),
+            "Binary images (*.bin *.rom);;All files (*)")
+        if not image_path:
+            return
+        try:
+            image_size = Path(image_path).stat().st_size
+        except OSError as exc:
+            QMessageBox.warning(self, "Cannot open image", str(exc))
+            return
+        sizes = (capacity, memory_range[1]) if model.protocol == "ccg_hpi" and memory_range else (capacity,)
+        if image_size not in sizes:
+            message = (f"CCG images must contain {memory_range[1]} firmware-region bytes or {capacity} full-flash bytes."
+                       if model.protocol == "ccg_hpi" and memory_range else
+                       "Image size must match the selected flash capacity.")
+            QMessageBox.warning(self, "Image size", message)
+            return
+        self.settings.setValue("pd/image_dir", str(Path(image_path).parent))
+        return image_path
 
     def start(self, action):
         self.update_controls()
@@ -300,22 +327,9 @@ class PDPage(QScrollArea):
         model = self.model.currentData()
         image_path = None
         if action == "pd_write":
-            image_path, _ = QFileDialog.getOpenFileName(self, "Select PD flash image", self.settings.value("pd/image_dir", ""), "Binary images (*.bin *.rom);;All files (*)")
+            image_path = self._choose_image(model, capacity, memory_range)
             if not image_path:
                 return
-            try:
-                image_size = Path(image_path).stat().st_size
-            except OSError as exc:
-                QMessageBox.warning(self, "Cannot open image", str(exc))
-                return
-            sizes = (capacity, memory_range[1]) if model.protocol == "ccg_hpi" and memory_range else (capacity,)
-            if image_size not in sizes:
-                message = (f"CCG images must contain {memory_range[1]} firmware-region bytes or {capacity} full-flash bytes."
-                           if model.protocol == "ccg_hpi" and memory_range else
-                           "Image size must match the selected flash capacity.")
-                QMessageBox.warning(self, "Image size", message)
-                return
-            self.settings.setValue("pd/image_dir", str(Path(image_path).parent))
         if action in ("pd_write", "pd_erase"):
             message = ("Erase the selected flash range, write the image and verify every byte?" if image_path else
                        "Erase the entire selected flash range and verify that it is blank?")
@@ -429,11 +443,7 @@ class PDPage(QScrollArea):
         self.update_timing()
         self.timer.stop()
         self._started = None
-        self.identity = None
-        self._address = None
-        self.reset_capacity()
-        self.identity_label.setText("PD controller not connected")
-        self.identity_details.clear()
+        self._reset_identity()
         self.progress.setRange(0, 100)
         self.progress.setStyleSheet("QProgressBar::chunk { background: #dc2626; }")
         self.status.setText(message)

@@ -4,10 +4,9 @@ import re
 from dataclasses import dataclass
 from .ec import FlashError
 from .transport import TransportError
+from .page_flash import PageFlash
 from .mec_models import mec_model, MecSelection, INTEGRATED_FLASH_SIZE, INTEGRATED_FLASH_JEDEC
 from .npcx_models import validate_swd_pins
-
-PAGE_SIZE, SECTOR_SIZE = 256, 4096
 
 
 @dataclass(frozen=True)
@@ -29,10 +28,9 @@ class MecFlashProtocol:
         return not (self.sr1 & 0x1D or self.sr2 & 0xC0 or self.sr3 & 4)
 
 
-class MecEC:
-    address_width = 6
-    command_prefix = "MEC"
-    sector_size = SECTOR_SIZE
+class MecEC(PageFlash):
+    device_name = command_prefix = "MEC"
+
     def __init__(self, bus, family, pins=(3, 2), selection=None):
         self.bus, self.model, self.pins = bus, mec_model(family), pins
         self.selection = MecSelection("dedicated") if selection is None else selection
@@ -73,11 +71,6 @@ class MecEC:
         self.protocol = MecFlashProtocol(self.model.name, self.identity, size, sr1, sr2, sr3, capacity, offset, cs)
         return self.identity
 
-    def flash_protocol(self, identity):
-        if self.protocol is None or identity != self.identity:
-            raise FlashError("MEC identity changed")
-        return self.protocol
-
     def _check_size(self, size):
         if self.protocol is None or size != self.protocol.size:
             raise FlashError("MEC image/range must match the selected flash region")
@@ -87,54 +80,3 @@ class MecEC:
             raise FlashError("MEC flash protocol changed")
         if not protocol.writable:
             raise FlashError("MEC flash is write-protected; automatic unprotection is not provided")
-
-    def prepare_destructive(self):
-        self._check_protocol(self.protocol)
-        command = f"{self.command_prefix}CHECK"
-        if self.bus.command(command) != command + " OK":
-            raise TransportError("MEC session check was not acknowledged")
-
-    def _read_page(self, address):
-        answer = self.bus.command(f"{self.command_prefix}READ {address:0{self.address_width}X}")
-        match = re.fullmatch(self.command_prefix + r"READ ([0-9A-F]{" + str(self.address_width) + r"}) ([0-9A-F]{512})", answer)
-        if not match or int(match[1], 16) != address:
-            raise TransportError(f"Invalid MEC page response at 0x{address:06X}")
-        return bytes.fromhex(match[2])
-
-    def read_flash(self, size, progress=lambda done, total: None):
-        self._check_size(size)
-        data = bytearray()
-        for address in range(0, size, PAGE_SIZE):
-            data.extend(self._read_page(address))
-            progress(address + PAGE_SIZE, size)
-        return bytes(data)
-
-    def erase_flash(self, size, protocol, progress=lambda done, total: None):
-        self._check_size(size)
-        self._check_protocol(protocol)
-        for address in range(0, size, self.sector_size):
-            command = f"{self.command_prefix}ERASE {address:0{self.address_width}X}"
-            if self.bus.command(command) != command + " OK":
-                raise TransportError(f"MEC erase was not acknowledged at 0x{address:06X}")
-            progress(address + self.sector_size, size)
-
-    def write_flash(self, data, protocol, progress=lambda done, total: None):
-        self._check_size(len(data))
-        self._check_protocol(protocol)
-        for address in range(0, len(data), PAGE_SIZE):
-            page = data[address:address + PAGE_SIZE]
-            if page != b"\xff" * PAGE_SIZE:
-                prefix = f"{self.command_prefix}WRITE {address:0{self.address_width}X}"
-                if self.bus.command(f"{prefix} {page.hex().upper()}") != prefix + " OK":
-                    raise TransportError(f"MEC write was not acknowledged at 0x{address:06X}")
-            progress(address + PAGE_SIZE, len(data))
-
-    def verify_flash(self, expected, progress=lambda done, total: None):
-        self._check_size(len(expected))
-        for address in range(0, len(expected), PAGE_SIZE):
-            actual = self._read_page(address)
-            wanted = expected[address:address + PAGE_SIZE]
-            if actual != wanted:
-                offset = next(i for i, (a, b) in enumerate(zip(actual, wanted)) if a != b)
-                raise FlashError(f"MEC verification failed at 0x{address + offset:06X}")
-            progress(address + PAGE_SIZE, len(expected))

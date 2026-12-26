@@ -2,41 +2,24 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Execute production C against a recording bus; never open USB hardware."""
-import importlib.util
 import json
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import ROOT, build_native
 
 
 class NativeFirmwareTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if importlib.util.find_spec("ziglang"):
-            compiler = [sys.executable, "-m", "ziglang", "cc"]
-        else:
-            cc = os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc")
-            if not cc:
-                raise RuntimeError("Native C tests need a C compiler (or pip install ziglang==0.13.0)")
-            compiler = [cc]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.exe = Path(cls.temp.name) / ("firmware-test.exe" if os.name == "nt" else "firmware-test")
-        sources = ["tests/native/flash_harness.c", "firmware/ite_flash.c",
-                   "firmware/ite_session.c", "firmware/ite_bus.c",
-                   "firmware/usb_commands.c", "firmware/usb_output.c",
-                   "firmware/ec_commands.c", "firmware/ite_commands.c",
-                   "firmware/ene_commands.c", "firmware/device_runtime.c", "firmware/pd_commands.c",
-                   "tests/native/npcx_stub.c", "tests/native/mec_stub.c", "tests/native/mec1663_stub.c"]
-        subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror",
-                       "-Itests/native", "-Ifirmware", *sources, "-o", str(cls.exe)],
-                       cwd=ROOT, check=True, capture_output=True, text=True, timeout=180)
+        cls.exe = build_native(
+            cls, "tests/native/flash_harness.c", "firmware/ite_flash.c",
+            "firmware/ite_session.c", "firmware/ite_bus.c",
+            "firmware/usb_commands.c", "firmware/usb_output.c",
+            "firmware/ec_commands.c", "firmware/ite_commands.c",
+            "firmware/ene_commands.c", "firmware/device_runtime.c", "firmware/pd_commands.c",
+            "tests/native/npcx_stub.c", "tests/native/mec_stub.c", "tests/native/mec1663_stub.c",
+        )
 
     def run_c(self, *args):
         return subprocess.check_output([str(self.exe), *args], text=True, timeout=10).splitlines()

@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-import json
 from pathlib import Path
 import struct
 import tempfile
 import unittest
 import zipfile
-import zlib
 
 from app.bios import Span, export_bin, export_zip, read_span
 from app.bios_ami import raw_areas

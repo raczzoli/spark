@@ -21,7 +21,7 @@ from app.ene import EneFlashProtocol
 class GuiLifecycleTests(unittest.TestCase):
     def test_mec1503_automatic_two_copy_flow_and_file_validation(self):
         from app.mec1503 import Mec1503Protocol
-        from test_mec1503 import ec_image, DEFAULT_LAYOUT
+        from tests.mec_fixtures import ec_image, DEFAULT_LAYOUT
         w = self.window
         w.manufacturer.setCurrentText("Microchip")
         w.model.setCurrentText("MEC1503")
@@ -355,6 +355,21 @@ class GuiLifecycleTests(unittest.TestCase):
         self.window.on_failed("No ACK")
         self.assertEqual(self.window.status.text(), "Connection failed - EC did not respond")
         self.assertIsNone(self.window.power_prompt)
+
+    def test_disconnect_while_choosing_an_image_cancels_the_write(self):
+        path = Path(self.temp.name) / "ec.bin"
+        path.write_bytes(bytes(256 * 1024))
+
+        def select_image(*args):
+            self.window.port.set_device(None)
+            return str(path), ""
+
+        with patch("app.gui.QFileDialog.getOpenFileName", side_effect=select_image), \
+                patch("app.gui.QMessageBox.question") as confirm, patch("app.gui.Worker") as worker:
+            self.window.start("write")
+        confirm.assert_not_called()
+        worker.assert_not_called()
+        self.assertIsNone(self.window._pending_operation)
 
     def test_flash_operation_waits_for_keepalive_started_during_dialog(self):
         def confirm(*args):

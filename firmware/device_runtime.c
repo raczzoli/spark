@@ -16,24 +16,25 @@ void device_tick(void) {
     else if (npcx_active()) npcx_tick();
     else dbgr_hold_tick();
 }
+
+static bool close_debug_engines(void) {
+    /* Finish all JTAG/SWD cleanup before releasing shared GPIOs, even on error. */
+    bool jtag_ok = mec1663_close();
+    bool npcx_ok = npcx_close();
+    bool mec_ok = mec_close();
+    return jtag_ok && npcx_ok && mec_ok;
+}
+
 bool device_release(void) {
-    /* Finish SWD cleanup before another engine can release shared GPIOs. */
-    bool okay = mec1663_close();
-    bool npcx_okay = npcx_close();
-    okay = okay && npcx_okay;
-    bool mec_okay = mec_close();
-    okay = okay && mec_okay;
+    bool okay = close_debug_engines();
     /* RELEASE retains the ITE debug hold for legacy host connections. */
     bool ene_okay = ene_close();
     release_bus();
     return okay && ene_okay;
 }
+
 bool device_end_session(void) {
-    bool okay = mec1663_close();
-    bool npcx_okay = npcx_close();
-    okay = okay && npcx_okay;
-    bool mec_okay = mec_close();
-    okay = okay && mec_okay;
+    bool okay = close_debug_engines();
     dbgr_end_session();
     bool ene_okay = ene_close();
     return okay && ene_okay;

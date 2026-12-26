@@ -23,6 +23,10 @@ class CCGDevice:
         self._sequence_updates = {}
         self._programmed_slots = ()
 
+    @property
+    def has_sequence_updates(self):
+        return bool(self._sequence_updates)
+
     def read_reg(self, reg, count=1):
         return self.bus.read_register(reg, count, self.width)
 

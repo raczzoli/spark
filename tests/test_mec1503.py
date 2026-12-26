@@ -10,27 +10,12 @@ from app.ec import FlashError
 from app.mec import MecEC
 from app.mec1503 import Mec1503EC
 from app.mec_image import (ImageLayout, CAPSULE_GUID, crc8, normalise_image,
-                           parse_header, parse_mec1503_file, prepare_mec1503_image)
+                           parse_header, prepare_mec1503_image)
 from app.mec_models import MEC_MODELS, MecSelection
 from app.models import FAMILIES_BY_MANUFACTURER
 from app.operations import Worker
 from app.transport import TransportError
-from test_mec import MecBus
-
-DEFAULT_LAYOUT = ImageLayout(192, 0x38000)
-
-
-def ec_image(version=b"OEM_TEST", layout=DEFAULT_LAYOUT, padded=None):
-    image = bytearray(b"\xff"*(padded or layout.span))
-    image[:160] = b"\x00"*160
-    image[:5] = b"PHCM\x01"
-    image[6] = 128 if layout.encrypted else 0
-    struct.pack_into("<IIH", image, 8, 0xe0000, 0xe0101, layout.length//64)
-    struct.pack_into("<I", image, 20, layout.payload)
-    image[160:layout.payload] = b"\x5c"*(layout.payload-160)
-    image[layout.payload:layout.end] = bytes((i % 251 for i in range(layout.end-layout.payload)))
-    image[layout.payload+16:layout.payload+24] = version
-    return bytes(image)
+from tests.mec_fixtures import DEFAULT_LAYOUT, MecBus, ec_image
 
 
 def capsule(image):

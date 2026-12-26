@@ -2,36 +2,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Production ENE firmware against a register-level simulator, never USB."""
-import importlib.util
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 from app.ene_families import ENE_FAMILIES
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import build_native
 
 
 class NativeEneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if importlib.util.find_spec("ziglang"):
-            compiler = [sys.executable, "-m", "ziglang", "cc"]
-        else:
-            cc = os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc")
-            if not cc:
-                raise RuntimeError("Native ENE tests need a C compiler or ziglang")
-            compiler = [cc]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.exe = Path(cls.temp.name) / ("ene-test.exe" if os.name == "nt" else "ene-test")
-        subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror",
-                       "-Itests/native", "-Ifirmware", "tests/native/ene_harness.c",
-                       "firmware/ene_edi.c", "-o", str(cls.exe)], cwd=ROOT, check=True,
-                       capture_output=True, text=True, timeout=180)
+        cls.exe = build_native(cls, "tests/native/ene_harness.c", "firmware/ene_edi.c")
 
     def run_c(self, family="KB9052", hw=0xD0, ediid=0x0B, fault="normal", size=128*1024):
         return subprocess.check_output([str(self.exe), family, f"{hw:02X}", f"{ediid:02X}",

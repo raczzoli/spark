@@ -3,20 +3,14 @@
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
 import hashlib
 from pathlib import Path
 import re
-import struct
 import uuid
 
-from .bios import BiosTree, Node, Span, MAX_INPUT, MAX_STORAGE, MAX_NODES, MAX_DEPTH
-
-
-@dataclass
-class Buffer:
-    data: bytes
-    span: Span
+from .bios import BiosTree, Buffer, Node, Span, MAX_INPUT, MAX_STORAGE, MAX_NODES, MAX_DEPTH
+from .bios_regions import INTEL_REGION_NAMES, intel_region_table
+from .bios_scan import RegionScan
 
 
 class ParserLog:
@@ -56,13 +50,58 @@ def _text(value):
     return re.sub(r"[\x00-\x1f\x7f]", "", str(value or ""))[:200]
 
 
+_NODE_KINDS = {
+    "FirmwareVolume": "UEFI volume",
+    "FirmwareFileSystem": "Firmware filesystem",
+    "FirmwareFile": "Firmware file",
+    "FirmwareFileSystemSection": "Section",
+    "CompressedSection": "Compression body",
+    "GuidDefinedSection": "GUID-defined body",
+    "RawObject": "Raw data",
+    "AutoRawObject": "Raw data",
+    "PaddingObject": "Padding / data",
+    "FirmwareCapsule": "UEFI capsule",
+    "PFSFile": "PFS file",
+    "PFSSection": "PFS section",
+    "PFSPartitionedSection": "Partitioned PFS",
+    "DellUpdateBinary": "Dell update package",
+    "PFHeader": "Dell HDR",
+    "PFRegion": "HDR region",
+    "MeContainer": "Intel ME container",
+    "CPDEntry": "CPD entry",
+    "CPDManifestHeader": "CPD manifest",
+    "NVARVariableStore": "NVAR variable store",
+    "NVARVariable": "NVAR variable",
+}
+
+
+def _node_info(obj, cls, children):
+    attrs = getattr(obj, "attrs", None) or {}
+    kind = _NODE_KINDS.get(cls, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", cls))
+    subtype = _text(attrs.get("type_name", ""))
+    if subtype:
+        kind += " · " + subtype
+    name = _text(getattr(obj, "name", None))
+    guid = _text(getattr(obj, "guid_label", ""))
+    if not guid and isinstance(getattr(obj, "uuid", None), bytes) and len(obj.uuid) == 16:
+        guid = str(uuid.UUID(bytes_le=obj.uuid))
+    if cls == "FirmwareVolume":
+        name = "Firmware volume"
+    elif cls == "FirmwareFileSystemSection":
+        name = name or subtype or "Section"
+    elif cls == "FirmwareFile":
+        names = [getattr(child, "name", None) for child in children
+                 if getattr(child, "type", None) == 0x15]
+        name = _text(next((n for n in names if n), name))
+    return name or guid or kind, kind, guid
+
+
 class TreeBuilder:
     def __init__(self, path: Path, directory: Path, data: bytes):
         self.tree = BiosTree(path.name, len(data), hashlib.sha256(data).hexdigest())
         self.storage = (directory / "data.bin").open("wb")
         self.used = 0
         self.seen = set()
-        self.limited = False
         self.original = self.store(data, "Original file", 0)
         self.add(None, path.name, "Input image", self.original)
 
@@ -129,38 +168,10 @@ class TreeBuilder:
         extent = getattr(obj, "parsed_extent", None)
         if extent:
             hint = extent[0]
-        elif cls == "PaddingObject":
-            hint = obj.offset
-        elif cls == "CPDEntry":
+        elif cls in ("PaddingObject", "CPDEntry"):
             hint = obj.offset
         buffer = self.locate(raw, scope, hint) if raw is not None else None
-        attrs = getattr(obj, "attrs", None) or {}
-        kind = {"FirmwareVolume": "UEFI volume", "FirmwareFileSystem": "Firmware filesystem",
-                "FirmwareFile": "Firmware file", "FirmwareFileSystemSection": "Section",
-                "CompressedSection": "Compression body", "GuidDefinedSection": "GUID-defined body",
-                "RawObject": "Raw data", "AutoRawObject": "Raw data", "PaddingObject": "Padding / data",
-                "FirmwareCapsule": "UEFI capsule", "PFSFile": "PFS file", "PFSSection": "PFS section",
-                "PFSPartitionedSection": "Partitioned PFS", "DellUpdateBinary": "Dell update package",
-                "PFHeader": "Dell HDR", "PFRegion": "HDR region", "MeContainer": "Intel ME container",
-                "CPDEntry": "CPD entry", "CPDManifestHeader": "CPD manifest",
-                "NVARVariableStore": "NVAR variable store", "NVARVariable": "NVAR variable"}.get(
-                    cls, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", cls))
-        subtype = _text(attrs.get("type_name", ""))
-        if subtype:
-            kind += " · " + subtype
-        name = _text(getattr(obj, "name", None))
-        guid = _text(getattr(obj, "guid_label", ""))
-        if not guid and isinstance(getattr(obj, "uuid", None), bytes) and len(obj.uuid) == 16:
-            guid = str(uuid.UUID(bytes_le=obj.uuid))
-        if cls == "FirmwareVolume":
-            name = "Firmware volume"
-        elif cls == "FirmwareFileSystemSection":
-            name = name or subtype or "Section"
-        if cls == "FirmwareFile":
-            names = [getattr(child, "name", None) for child in children
-                     if getattr(child, "type", None) == 0x15]
-            name = _text(next((n for n in names if n), name))
-        name = name or guid or kind
+        name, kind, guid = _node_info(obj, cls, children)
         node = self.add(parent, name, kind, buffer, guid=guid)
         declared = getattr(obj, "size", None)
         if isinstance(declared, int) and raw is not None and declared > len(raw) and cls in (
@@ -168,6 +179,22 @@ class TreeBuilder:
             node.note = f"Truncated: header declares {declared} bytes; only {len(raw)} are available."
             self.warn("Some components are truncated. Export preserves the available bytes.")
 
+        child_parent, child_scope = self._child_scope(node, obj, cls, raw, buffer, scope)
+        for child in children:
+            scope_for_child = child_scope
+            if cls == "PFSSection" and child in (obj.rsa1, obj.pmim, obj.rsa2):
+                scope_for_child = buffer
+                if not child.data:
+                    continue
+            self.adapt(child, child_parent, scope_for_child, depth + 1)
+        # Preserve unparsed tails explicitly as well as inside the enclosing node.
+        tail = _bytes(getattr(obj, "overflow_data", None))
+        if tail:
+            self.add(node.id, "Unparsed tail / padding", "Raw data", self.locate(
+                tail, buffer, len(raw) - len(tail) if raw is not None else None))
+
+    def _child_scope(self, node, obj, cls, raw, buffer, scope):
+        """Keep original file offsets for slices and separate decoded payloads."""
         body = _bytes(getattr(obj, "data", None))
         if cls == "FirmwareCapsule" and raw is not None:
             body = raw[obj.header_size:]
@@ -179,15 +206,13 @@ class TreeBuilder:
             body_hint = None
             if cls == "FirmwareVolume":
                 body_hint = obj.hdrlen
-            elif cls == "FirmwareFile":
+            elif cls in ("FirmwareFile", "FirmwareCapsule"):
                 body_hint = obj.header_size
             elif cls == "FirmwareFileSystemSection":
                 body_hint = 8 if obj.large_header else 4
             elif cls == "PFSSection":
                 body_hint = obj.HEADER_SIZE
-            elif cls == "FirmwareCapsule":
-                body_hint = obj.header_size
-            is_decoded = (cls == "CompressedSection" and obj.type != 0 and body is not None) or (
+            is_decoded = (cls == "CompressedSection" and obj.type != 0) or (
                 cls == "GuidDefinedSection" and hasattr(obj, "subtype"))
             if is_decoded:
                 child_scope = self.store(body, "Decompressed data")
@@ -204,18 +229,7 @@ class TreeBuilder:
             child_scope = self.store(bytes(obj.pfs.data), "Decompressed data")
             child_parent = self.add(node.id, "Decompressed PFS", "Decoded buffer", child_scope,
                                     note="Offsets in this buffer do not refer to the original input file.").id
-        for child in children:
-            scope_for_child = child_scope
-            if cls == "PFSSection" and child in (obj.rsa1, obj.pmim, obj.rsa2):
-                scope_for_child = buffer
-                if not child.data:
-                    continue
-            self.adapt(child, child_parent, scope_for_child, depth + 1)
-        # Preserve unparsed tails explicitly as well as inside the enclosing node.
-        tail = _bytes(getattr(obj, "overflow_data", None))
-        if tail:
-            self.add(node.id, "Unparsed tail / padding", "Raw data", self.locate(
-                tail, buffer, len(raw) - len(tail) if raw is not None else None))
+        return child_parent, child_scope
 
     def parse_region(self, scope, parent):
         from uefi_firmware import AutoParser
@@ -244,34 +258,13 @@ class TreeBuilder:
         return None
 
     def intel_regions(self):
-        """Decode the descriptor's actual region table, including optional regions.
-
-        Region numbers/bit fields and table boundaries follow Intel IFD layouts
-        documented by coreboot ifdtool. No chipset/EC/PD content is guessed.
-        """
+        """Build the tree from declared ranges and preserve any unmapped bytes."""
         data = self.original.data
-        if len(data) < 4096 or data[16:20] != b"\x5a\xa5\xf0\x0f":
+        entries = intel_region_table(data)
+        if entries is None:
             return False
-        map0, map1 = struct.unpack_from("<II", data, 20)
-        start = ((map0 >> 16) & 255) * 16
-        boundaries = [(map0 & 255) * 16, (map1 & 255) * 16,
-                      ((map1 >> 16) & 255) * 16, 0xEFC]
-        ends = [offset for offset in boundaries if start < offset <= 4096]
-        if start < 32 or not ends:
-            return False
-        count = min(16, (min(ends) - start) // 4)
-        if count < 5:
-            return False
-        names = {0: "Flash descriptor", 1: "BIOS", 2: "Intel ME", 3: "GbE",
-                 4: "Platform data", 5: "Device expansion 1", 6: "Secondary BIOS",
-                 8: "EC", 9: "Device expansion 2", 10: "Intel IE",
-                 11: "10GbE 0", 12: "10GbE 1", 15: "PTT"}
         ranges = []
-        for i in range(count):
-            value, = struct.unpack_from("<I", data, start + i * 4)
-            base, end = (value & 0x7FFF) * 4096, (((value >> 16) & 0x7FFF) + 1) * 4096
-            if base >= end or (i and value == 0) or value == 0xFFFFFFFF:
-                continue
+        for i, base, end in entries:
             if base >= len(data):
                 self.warn(f"Region {i} lies outside the input file; no bytes are available.")
                 continue
@@ -279,7 +272,7 @@ class TreeBuilder:
                 self.warn(f"Region {i} overlaps another descriptor region; check the image layout.")
             ranges.append((base, min(end, len(data))))
             scope = self.slice(self.original, base, min(end, len(data)) - base)
-            node = self.add(0, names.get(i, f"Region {i}"), "Flash region", scope)
+            node = self.add(0, INTEL_REGION_NAMES.get(i, f"Region {i}"), "Flash region", scope)
             if end > len(data):
                 node.note = f"Truncated: region ends at 0x{end:X}, beyond the input file."
                 self.warn("Some descriptor regions are truncated; only available bytes can be exported.")
@@ -325,9 +318,8 @@ def analyze(path: Path, directory: Path):
         if len(builder.tree.nodes) == 1:
             builder.add(0, "Unrecognized data", "Raw data", builder.original,
                         note="No supported structure was found. The original bytes remain exportable.")
-        from .bios_regions import identify_regions
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-            identify_regions(builder)
+            RegionScan(builder).run()
         if log.text.strip():
             clean = re.sub(r"\x1b\[[0-9;]*m", "", log.text)
             builder.warn("Parser messages: " + " ".join(clean.split())[:1800])

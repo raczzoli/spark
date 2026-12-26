@@ -17,7 +17,7 @@ from app.interface import (BOARD_NAMES, DetectedInterface, InterfaceDiscovery,
                            InterfaceProbe, InterfaceState, UsbCandidate,
                            parse_identity, usb_inventory)
 from app.transport import TransportError
-from tests.test_transport import FakePort
+from tests.serial_fixtures import FakePort
 
 
 class RecordingController(QObject):

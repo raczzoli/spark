@@ -7,7 +7,6 @@ import unittest
 from unittest.mock import patch, Mock
 from app.pd import PDError, PDConnection
 from app.pd_ccg import CCGDevice
-from app.pd_ccg_image import validate_image
 from app.pd_models import MODELS
 from app.pd_operations import PDWorker
 from app.transport import TransportError

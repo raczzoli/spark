@@ -1,4 +1,3 @@
-import hashlib
 import struct
 import tempfile
 import unittest
@@ -12,23 +11,8 @@ from app.bios_ite import rebuild as rebuild_ite
 from app.bios_rebuild import can_rebuild
 from app.bios_programming import inspect_image
 from app.bios_regions import capsule_header, ite_crc16
-from tests.bios_fixtures import (microchip_image, tagged_microchip_image,
+from tests.bios_fixtures import (v1_image, tagged_microchip_image,
                                 ite_image, nds32_image, volume, firmware_file, section)
-
-
-def v1_image(encrypted=False, seed=0):
-    data = bytearray(microchip_image())
-    if encrypted:
-        data.extend(bytes(64))
-        data[6] = 128
-    else:
-        struct.pack_into('<II', data, 192, 0x11c000, 0xe0101)
-    data[400] ^= seed
-    data[64:96] = hashlib.sha256(data[:64]).digest()
-    data[96:160] = bytes(64)
-    data[-96:-64] = hashlib.sha256(data[192:-96]).digest()
-    data[-64:] = bytes(64)
-    return bytes(data)
 
 
 class RoundThreeTests(unittest.TestCase):

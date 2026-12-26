@@ -15,9 +15,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 
 from app.gui import Window
-from tests.bios_fixtures import (firmware_file, hp_ec_image, ite_image, section, volume,
+from tests.bios_fixtures import (ccg_flash, firmware_file, hp_ec_image, ite_image, section, volume,
                                 microchip_v0_image, tagged_microchip_image)
-from tests.test_bios_programming import ccg_flash
 
 
 class BiosGuiTests(unittest.TestCase):
@@ -109,9 +108,7 @@ class BiosGuiTests(unittest.TestCase):
         self.assertFalse(list(self.root.glob('.spark-export-*')))
 
     def test_ccg_and_v3_reconstruction_buttons_use_the_file_worker(self):
-        from tests.bios_fixtures import ccg_update_payload
-        from tests.test_bios_microchip_v3 import microchip_v3_image
-        from tests.test_bios_round3 import v1_image
+        from tests.bios_fixtures import ccg_update_payload, microchip_v3_image, v1_image
         v3 = microchip_v3_image()
         v1 = v1_image(True)
         mirror = ite_image(127 * 1024, mirror_kib=127)

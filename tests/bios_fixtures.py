@@ -81,6 +81,53 @@ def microchip_v0_image(length=0x9000, load=0xD0000, payload=128):
             code + hashlib.sha256(code).digest() + bytes(32))
 
 
+def microchip_v3_image(length=65536, *, encrypted=False, signed=True, seed=7):
+    """Synthetic PHCM record with fixed test-only signing parameters."""
+    from app.bios_crypto import G, N
+    payload = 384 if encrypted else 320
+    header = bytearray(payload)
+    header[:8] = b'PHCM\3\x84' + bytes([(128 if encrypted else 0) | (64 if signed else 0), 3])
+    struct.pack_into('<IIH', header, 8, 0xC8000, 0xC8101, length // 128)
+    struct.pack_into('<I', header, 20, payload)
+    code = bytearray((i * seed % 251 for i in range(length)))
+    if not encrypted:
+        struct.pack_into('<II', code, 0, 0x125000, 0xC8101)
+    suffix = bytes(128) + (bytes(range(128)) if encrypted else b'') + bytes(96)
+    trailer = bytearray(b'\xff' * 160)
+
+    def sign(digest):
+        r = G[0] % N
+        s = (int.from_bytes(digest, 'big') + r) % N
+        return r.to_bytes(48, 'big') + s.to_bytes(48, 'big')
+
+    if signed:
+        header[80:176] = b''.join(x.to_bytes(48, 'big') for x in G)
+    header[176:224] = hashlib.sha384(header[:176]).digest()
+    digest = hashlib.sha384(code + suffix).digest()
+    if signed:
+        header[224:320] = sign(header[176:224])
+        trailer[:48] = bytes(48)
+        trailer[48:144] = sign(digest)
+    else:
+        trailer[:48] = digest
+    return bytes(header + code + suffix + trailer)
+
+
+def v1_image(encrypted=False, seed=0):
+    data = bytearray(microchip_image())
+    if encrypted:
+        data.extend(bytes(64))
+        data[6] = 128
+    else:
+        struct.pack_into('<II', data, 192, 0x11c000, 0xe0101)
+    data[400] ^= seed
+    data[64:96] = hashlib.sha256(data[:64]).digest()
+    data[96:160] = bytes(64)
+    data[-96:-64] = hashlib.sha256(data[192:-96]).digest()
+    data[-64:] = bytes(64)
+    return bytes(data)
+
+
 def tagged_microchip_image(component=None, size=128 * 1024, offset=0x200):
     from app.mec_image import crc8
     component = microchip_v0_image() if component is None else component
@@ -91,6 +138,20 @@ def tagged_microchip_image(component=None, size=128 * 1024, offset=0x200):
     # Non-firmware data that a reconstruction must keep, byte for byte.
     image[-32:] = bytes(range(32))
     return bytes(image)
+
+
+def compal_image(ec, page=3):
+    from app.bios_compal import MAGIC, ENTRY
+    fan_page = page + (len(ec) + 4095) // 4096
+    data = bytearray(b'\xff' * ((fan_page + 1) * 4096))
+    data[:16] = MAGIC
+    data[16:18] = b'\0\1'
+    struct.pack_into('<BBH', data, 18, 2, 2, fan_page + 1)
+    data[256:272] = ENTRY.pack(b'ECBIN', 3, 255, 1, page, len(ec) // 1024)
+    data[272:288] = ENTRY.pack(b'ECFAN', 1, 255, 2, fan_page, 1)
+    data[page * 4096:page * 4096 + len(ec)] = ec
+    data[fan_page * 4096:fan_page * 4096 + 1024] = b'T' * 1024
+    return bytes(data)
 
 
 def ene_banked_image(size=160 * 1024, *, descriptor=True, reset=0xF40, application=0x2345):
@@ -225,6 +286,13 @@ def ccg_image(capacity=128 * 1024, row_size=256, modern=False):
         struct.pack_into("<H", data, base + 5, start // row_size - 1)
         struct.pack_into("<I", data, base + 9, size)
         data[base + 22:base + 24] = b"YC"
+    return bytes(data)
+
+
+def ccg_flash():
+    data = bytearray(ccg_image())
+    struct.pack_into("<II", data, 0, 0x20002000, 0x81)
+    data[0x80:0x84] = bytes.fromhex("00b500bd")
     return bytes(data)
 
 

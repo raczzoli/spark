@@ -146,6 +146,25 @@ class PDTransport(ECTransport):
             return data
         # Pipeline only one read task. No erase/program command is ever queued.
         # Data is discarded if the completion poll reports the task still busy.
+        replies = self._read_pipeline(address)
+        try:
+            state, raw = self._decode_read(replies)
+        except (PDError, TransportError):
+            self._read_ready = False
+            raise
+        if state != bytes(4):
+            self._read_ready = False
+            deadline = time.monotonic() + 3
+            while self.read_register(0x08, 4) != bytes(4):
+                if time.monotonic() >= deadline:
+                    raise PDError("FLrd timed out; reconnect before continuing")
+                time.sleep(.005)
+            raw = self.read_register(0x09, 16)
+            self._read_ready = True
+        return raw
+
+    def _read_pipeline(self, address):
+        """Drain all six tagged replies before checking individual responses."""
         payload = (bytes([9, 4]) + address.to_bytes(4, "little")).hex().upper()
         commands = [f"WRITE {self.address:02X} {payload}",
                     f"WRITE {self.address:02X} 0804464C7264",
@@ -174,12 +193,14 @@ class PDTransport(ECTransport):
             self._synchronized = False
             self._read_ready = False
             raise
+        return replies
+
+    @staticmethod
+    def _decode_read(replies):
         for index, reply in enumerate(replies):
             if reply.startswith("ERR "):
-                self._read_ready = False
                 raise TransportError(reply)
             if index not in (3, 5) and reply != "OK":
-                self._read_ready = False
                 raise TransportError("Invalid PD read acknowledgement")
         try:
             if not replies[3].startswith("DATA ") or not replies[5].startswith("DATA "):
@@ -189,21 +210,10 @@ class PDTransport(ECTransport):
             if len(state) != 5 or state[0] != 4 or len(raw) != 17 or not 16 <= raw[0] <= 64:
                 raise ValueError("Invalid register length")
         except ValueError as exc:
-            self._read_ready = False
             raise PDError("Invalid PD flash read response") from exc
         if state[1:] == b"!CMD":
-            self._read_ready = False
             raise PDError("Controller does not accept the FLrd command")
-        if state[1:] != bytes(4):
-            self._read_ready = False
-            deadline = time.monotonic() + 3
-            while self.read_register(0x08, 4) != bytes(4):
-                if time.monotonic() >= deadline:
-                    raise PDError("FLrd timed out; reconnect before continuing")
-                time.sleep(.005)
-            raw = bytes([64]) + self.read_register(0x09, 16)
-            self._read_ready = True
-        return raw[1:]
+        return state[1:], raw[1:]
 
 
 class PDDevice:

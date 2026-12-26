@@ -1,41 +1,24 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Production MEC firmware against an independent QMSPI FIFO / NOR model."""
-import importlib.util
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 from app.mec_models import MEC_ENGINE_PROFILES as MEC_MODELS, JEDEC_SIZES
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import SWD_SOURCES, build_native
 
 
 class NativeMecTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        compiler = [sys.executable, "-m", "ziglang", "cc"] if importlib.util.find_spec("ziglang") else [os.environ.get("CC") or shutil.which("cc") or "gcc"]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.binaries = {}
-        sources = {"mec": ["tests/native/mec_harness.c", "firmware/mec.c", "firmware/mec_commands.c",
-                           "firmware/npcx.c", "firmware/npcx_commands.c", "firmware/ec_commands.c", "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c", "tests/native/mec1663_stub.c"]}
-        for name, files in sources.items():
-            exe = Path(cls.temp.name) / (name + ".exe")
-            result = subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Itests/native", "-Ifirmware", *files, "-o", str(exe)], cwd=ROOT, capture_output=True, text=True, timeout=180)
-            if result.returncode:
-                raise RuntimeError(result.stdout + result.stderr)
-            cls.binaries[name] = exe
+        cls.exe = build_native(cls, "tests/native/mec_harness.c", *SWD_SOURCES)
 
-    def run_c(self, engine, *args):
-        return subprocess.check_output([str(self.binaries[engine]), *map(str, args)], text=True, timeout=30).splitlines()
+    def run_c(self, *args):
+        return subprocess.check_output([str(self.exe), *map(str, args)], text=True, timeout=30).splitlines()
 
     def target(self, fault="normal", model=None, soc=None, jedec=0x620613, offset=4096, size=8192, cs=0, commands=()):
         model = model or next(m for m in MEC_MODELS if m.name == "MEC1521")
         soc = soc if soc is not None else (model.device << 16 | (model.sub_ids[0] << 8 if model.sub_ids else 0) | 1)
-        return self.run_c("mec", model.name, f"{soc:08X}", f"{jedec:06X}", fault,
+        return self.run_c(model.name, f"{soc:08X}", f"{jedec:06X}", fault,
                           JEDEC_SIZES.get(jedec, 512*1024), offset, size, cs, *commands)
 
     def test_retained_engine_profiles_and_package_ids_against_simulator(self):
@@ -56,7 +39,7 @@ class NativeMecTests(unittest.TestCase):
                                         (0xEF4018, 16*1024*1024, 4096),
                                         (0xEF4019, 32*1024*1024, 0x1100000),
                                         (0xEF4020, 64*1024*1024, 0x2100000)):
-            result = self.run_c("mec", "MEC1503", "00201401", f"{jedec:06X}", "auto1503", capacity, offset, 524288, 0)
+            result = self.run_c("MEC1503", "00201401", f"{jedec:06X}", "auto1503", capacity, offset, 524288, 0)
             self.assertEqual(result, ["AUTO_SPI_ROUNDTRIP_OUTSIDE_IMAGES_UNCHANGED", "CLOSE=1 RELEASED=1 HALTED=1 WDT=0"])
 
     def test_full_single_read_and_read_only_cleanup(self):

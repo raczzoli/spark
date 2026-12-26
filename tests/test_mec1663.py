@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from app.ec import FlashError
 from app.models import FAMILIES_BY_MANUFACTURER
-from app.mec1663 import Mec1663EC, Mec1663Protocol, FLASH_SIZE, DEFAULT_PINS, validate_jtag_pins
+from app.mec1663 import Mec1663EC, FLASH_SIZE, DEFAULT_PINS, validate_jtag_pins
 from app.operations import Worker
 from app.transport import TransportError
 

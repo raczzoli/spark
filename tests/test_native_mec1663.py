@@ -1,34 +1,21 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-import importlib.util
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import build_native
 
 
 class NativeMec1663Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        compiler = [sys.executable, "-m", "ziglang", "cc"] if importlib.util.find_spec("ziglang") else [os.environ.get("CC") or shutil.which("cc") or "gcc"]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.binaries = {}
-        for name, sources in {
-            "arc": ["tests/native/arc_harness.c", "firmware/arc.c"],
-            "mec": ["tests/native/mec1663_harness.c", "firmware/mec1663.c", "firmware/mec1663_commands.c",
-                    "firmware/device_runtime.c", "firmware/ec_commands.c", "firmware/usb_commands.c",
-                    "firmware/usb_output.c", "tests/native/npcx_stub.c", "tests/native/mec_stub.c"],
-        }.items():
-            exe = Path(cls.temp.name) / (name + ".exe")
-            result = subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Itests/native", "-Ifirmware", *sources, "-o", str(exe)], cwd=ROOT, capture_output=True, text=True, timeout=180)
-            if result.returncode:
-                raise RuntimeError(result.stdout + result.stderr)
-            cls.binaries[name] = exe
+        cls.binaries = {
+            "arc": build_native(cls, "tests/native/arc_harness.c", "firmware/arc.c"),
+            "mec": build_native(
+                cls, "tests/native/mec1663_harness.c", "firmware/mec1663.c", "firmware/mec1663_commands.c",
+                "firmware/device_runtime.c", "firmware/ec_commands.c", "firmware/usb_commands.c",
+                "firmware/usb_output.c", "tests/native/npcx_stub.c", "tests/native/mec_stub.c",
+            ),
+        }
 
     def run_c(self, engine, *args):
         return subprocess.check_output([str(self.binaries[engine]), *args], text=True, timeout=30).splitlines()

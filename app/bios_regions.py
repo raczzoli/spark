@@ -10,20 +10,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import binascii
-from collections import Counter, deque
 import hashlib
-from pathlib import Path
 import re
 import struct
 
-from .bios import Span, read_span
+from .bios import Span
 from .bios_fdm import ec_regions as fdm_ec_regions
-from .bios_containers import ami_components, dell_streams, dell_biosguard_image, rsa_pss_sha384, valid_pfs
-from .bios_ami import raw_areas as ami_raw_areas
+from .bios_containers import rsa_pss_sha384, valid_pfs
 from .mec_image import parse_header, HEADER_SIZE
 from .pd_ccg_image import metadata_slot
 
-MAX_REGIONS = 128
 MAX_MATCHES = 4096
 
 
@@ -112,17 +108,13 @@ def microchip_images(data, span):
 def microchip_flash_images(data, span, bounded=False):
     if not bounded:
         return
-    from .bios_microchip import tagged_v0, tagged_v1, tagged_v3
-    for version, parser in ((0, tagged_v0), (1, tagged_v1), (3, tagged_v3)):
-        try:
-            records = parser(data)
-        except ValueError:
-            continue
+    from .bios_microchip import tagged_flash
+    version, records = tagged_flash(data)
+    if records:
         yield Region('EC', f'Microchip tagged PHCM v{version} flash', span,
                      f'{len(records)} boot image(s) mapped by CRC-8-validated boot tags; '
                      'header and firmware authentication, full bounds and nonoverlap verified. '
                      'The original flash image, including tags and all intervening bytes, is preserved.', 3)
-        return
 
 
 def insyde_fdm_regions(data, span):
@@ -211,7 +203,7 @@ _ITE_CRC_TABLE = _ite_crc_table()
 ITE_IMAGE_SIZES = tuple(kib * 1024 for kib in (64, 128, 192, 256, 512, 768, 1024))
 
 
-def _ite_bounded_size(size):
+def ite_bounded_size(size):
     return 1024 <= size <= ITE_IMAGE_SIZES[-1] and size % 1024 == 0
 
 
@@ -291,7 +283,7 @@ def ite_images(data, span, bounded=False, *, preserve_payload=True):
                 vectors, architecture = _ite_nds32_vectors, "NDS32"
             if header[7] & 4 and header[10:12] == b"\x5A\x5A":
                 if (not bounded or header[10:12] != b"\x5A\x5A" or
-                        start != 0 or not _ite_bounded_size(len(data)) or
+                        start != 0 or not ite_bounded_size(len(data)) or
                         not vectors(data, start, relative, len(data))):
                     continue
                 candidates.append((start, len(data), relative, False, architecture))
@@ -318,7 +310,7 @@ def ite_images(data, span, bounded=False, *, preserve_payload=True):
         if checked:
             evidence += (f"CRC-16/8005 0x{int.from_bytes(header[10:12], 'big'):04X} matches exactly "
                          f"{size:,} bytes, excluding the 16-byte signature from the CRC calculation.")
-            if bounded and preserve_payload and start == 0 and _ite_bounded_size(len(data)):
+            if bounded and preserve_payload and start == 0 and ite_bounded_size(len(data)):
                 if size < len(data):
                     evidence += (f" The complete enclosing payload is {len(data):,} bytes; "
                                  "bytes after the CRC-covered extent are preserved in the export.")
@@ -348,7 +340,7 @@ def ene_images(data, span, bounded=False):
                      'application-length header; payload authentication is not verified. '
                      'No laptop model or input-file offset is used.')
         return
-    if (not bounded or not _ite_bounded_size(len(data)) or len(data) < 8192 or
+    if (not bounded or not ite_bounded_size(len(data)) or len(data) < 8192 or
             data[:2] != b'\x80\x0e' or data[8:16] != b'ENE Haru' or
             data[16] in (0, 0xFF) or data[0x1000] != 0x02):
         return
@@ -424,31 +416,50 @@ def iflash_records(data, span):
                      f"Insyde iFlash {tag} record; exact declared image length, excluding package padding.", 4)
 
 
-def intel_descriptor(data, span):
+INTEL_REGION_NAMES = {
+    0: "Flash descriptor", 1: "BIOS", 2: "Intel ME", 3: "GbE", 4: "Platform data",
+    5: "Device expansion 1", 6: "Secondary BIOS", 8: "EC", 9: "Device expansion 2",
+    10: "Intel IE", 11: "10GbE 0", 12: "10GbE 1", 15: "PTT",
+}
+
+
+def intel_region_table(data):
+    """Return declared (index, start, end) entries, or None for an invalid table.
+
+    Use the Intel IFD layout documented by coreboot ifdtool. Keep the original
+    endpoints so the tree can report missing bytes and exports can clip them.
+    """
     if len(data) < 4096 or data[16:20] != b"\x5a\xa5\xf0\x0f":
-        return []
+        return None
     map0, map1 = struct.unpack_from("<II", data, 20)
     start = ((map0 >> 16) & 255) * 16
     ends = [v for v in ((map0 & 255) * 16, (map1 & 255) * 16,
                        ((map1 >> 16) & 255) * 16, 0xEFC) if start < v <= 4096]
     if start < 32 or not ends or min(ends) - start < 20:
-        return []
-    names = {0: "Flash descriptor", 1: "BIOS", 2: "Intel ME / CSME", 3: "GbE",
-             4: "Platform data", 5: "Device expansion 1", 6: "Secondary BIOS", 8: "EC",
-             9: "Device expansion 2", 10: "Intel IE", 11: "10GbE 0", 12: "10GbE 1", 15: "PTT"}
+        return None
     result = []
     for i in range(min(16, (min(ends) - start) // 4)):
         value, = struct.unpack_from("<I", data, start + i * 4)
         base = (value & 0x7FFF) * 4096
         end = (((value >> 16) & 0x7FFF) + 1) * 4096
-        if value == 0xFFFFFFFF or base >= end or (i and value == 0) or base >= len(data):
+        if value == 0xFFFFFFFF or base >= end or (i and value == 0):
+            continue
+        result.append((i, base, end))
+    return result
+
+
+def intel_descriptor(data, span):
+    result = []
+    for i, base, end in intel_region_table(data) or ():
+        if base >= len(data):
             continue
         available = min(end, len(data)) - base
         note = f"Intel flash descriptor region {i}; declared range 0x{base:X}–0x{end - 1:X}."
         if end > len(data):
             note += " Truncated in this input; only available bytes are exported."
         kind = "Intel flash descriptor" + (" · incomplete" if end > len(data) else "")
-        result.append(Region(names.get(i, f"Flash region {i}"), kind,
+        role = "Intel ME / CSME" if i == 2 else INTEL_REGION_NAMES.get(i, f"Flash region {i}")
+        result.append(Region(role, kind,
                              subspan(span, base, available), note, 5))
     return result
 
@@ -645,272 +656,3 @@ def pfs_records(data, span, payloads=None):
                 evidence += ' ' + ccg.evidence
             label = payload.name + (f' (v{payload.version})' if payload.version else '')
             yield Region(role, kind, payload.span, evidence, 4, label)
-
-
-def identify_regions(builder):
-    """Append semantic regions to the internal tree; return only their IDs to UI."""
-    tree = builder.tree
-    directory = Path(builder.storage.name).parent
-    found, pending, scanned, capsules = [], deque(), set(), []
-    decoder_scopes = set()
-    container_scopes = set()
-    bounded_images = set()
-    boundaries = {}
-    ec_carriers = set()
-    package_bounds = {}
-
-    def enqueue(span, decode=False):
-        if span is not None and span.size:
-            pending.append((span, decode))
-
-    def add(region):
-        if len(found) < MAX_REGIONS * 4:
-            found.append(region)
-
-    enqueue(tree.nodes[0].span)
-    if tree.format == "Raw binary":
-        bounded_images.add((tree.nodes[0].span.offset, tree.nodes[0].span.size))
-    # Capsule boundaries are explicit. Enclosing firmware volumes remain hidden.
-    for node in list(tree.nodes):
-        if node.kind == "UEFI capsule" and node.body:
-            builder.storage.flush()
-            capsules.append(node.body)
-            descriptor = intel_descriptor(read_span(directory, node.body), node.body)
-            # A capsule can update an EC, PD, or another device; the container
-            # alone says nothing about the payload's role.
-            if descriptor or any(n.kind == "UEFI volume" for n in tree.descendants(node.id)):
-                role = "SPI flash" if descriptor else "BIOS"
-                add(Region(role, "UEFI capsule payload", node.body,
-                           "Payload bounded by the capsule header and declared image size; "
-                           "contains an Intel descriptor or parsed UEFI firmware volumes.", 3))
-            enqueue(node.body)
-        if node.kind in ("Decoded buffer", "Payload") and node.span:
-            enqueue(node.span)
-        if (node.kind.casefold() in ("section · raw", "firmware file · raw") and node.body and
-                _ite_bounded_size(node.body.size)):
-            bounded_images.add((node.body.offset, node.body.size))
-            enqueue(node.body)
-
-    while pending and len(scanned) < 256:
-        span, decode = pending.popleft()
-        key = (span.offset, span.size)
-        if key in scanned:
-            continue
-        scanned.add(key)
-        builder.storage.flush()
-        data = read_span(directory, span)
-        descriptor = intel_descriptor(data, span)
-        payloads = list(pfs_payloads(data, span))
-        for payload in payloads:
-            package_bounds[(payload.span.offset, payload.span.size)] = payload.span
-        from .bios_compal import ec_records
-        for carrier, relative, size in ec_records(data):
-            area = subspan(span, relative, size)
-            mapped = subspan(span, carrier, int.from_bytes(data[carrier + 20:carrier + 22], 'little') * 4096)
-            if any(r.role == 'EC' and r.span.offset == mapped.offset and not contains(r.span, mapped)
-                   for r in descriptor):
-                continue
-            blob = data[relative:relative + size]
-            images = list(ene_images(blob, area, bounded=True))
-            images.extend(ite_images(blob, area, bounded=True))
-            if len(images) == 1 and images[0].span == area:
-                region = images[0]
-                region.priority = 5
-                region.evidence = ('Compal EC-ROM directory: complete entry table, unique IDs, '
-                                   'nonoverlapping ranges and declared total extent validated. '
-                                   'ECBIN address and length delimit this image separately from '
-                                   'fan tables and other controller firmware. ' + region.evidence)
-                add(region)
-                ec_carriers.add(span.offset + carrier)
-        for relative, size, evidence in ami_raw_areas(data):
-            if not _ite_bounded_size(size):
-                continue
-            area = subspan(span, relative, size)
-            payload = data[relative:relative + size]
-            # A ROM-layout raw area reserves space but does not declare an EC
-            # image length. Keep a more precise CRC extent when one is known.
-            images = list(ite_images(payload, area, bounded=True, preserve_payload=False))
-            images.extend(ene_images(payload, area, bounded=True))
-            for region in images:
-                region.evidence = evidence + " " + region.evidence
-                add(region)
-        for relative, decoded in dell_streams(data):
-            marker = (span.offset + relative, 'dell')
-            if marker in container_scopes:
-                continue
-            container_scopes.add(marker)
-            buffer = builder.store(decoded, "Decompressed Dell PFS")
-            builder.add(0, "Dell PFS", "Decoded buffer", buffer,
-                        note="Dell firmware envelope: matching header/footer lengths and XOR checksums, "
-                             "complete zlib stream and PFS CRC-32 verified.")
-            enqueue(buffer.span, True)
-            if span == tree.nodes[0].span:
-                tree.format = "Dell firmware package"
-        for component_index, component in enumerate(ami_components(data)):
-            marker = (span.offset + component.package_start, component_index, 'ami')
-            if marker in container_scopes:
-                continue
-            container_scopes.add(marker)
-            from .bios_parser import Buffer
-            buffer = (builder.slice(Buffer(data, span), component.offset, len(component.data))
-                      if component.offset is not None else
-                      builder.store(component.data, "Reassembled AMI component"))
-            builder.add(0, component.name, "Payload", buffer, note=component.evidence)
-            bounded_images.add((buffer.span.offset, buffer.span.size))
-            boundaries[(buffer.span.offset, buffer.span.size)] = (span, 'ami')
-            role = "EC" if component.parameter.upper() == "/EC" else package_role(component.name)
-            # Individual BIOS_FV_* files are pieces of an update, not complete BIOS images.
-            if role and role != "BIOS" and component.data[:2] not in (b'MZ', b'VZ'):
-                add(Region(role, "AMI BIOS Guard component", buffer.span, component.evidence, 4))
-            enqueue(buffer.span)
-            if span == tree.nodes[0].span and component.package_start == 0:
-                tree.format = "AMI BIOS Guard package"
-                if not any(r.role == "BIOS update package" for r in found):
-                    add(Region("BIOS update package", "AMI BIOS Guard package",
-                               subspan(span, 0, component.package_end),
-                               "Original signed update container. Its data components are parsed separately; "
-                               "this container is not a standalone chip image.", 3))
-        if decode and key not in decoder_scopes:
-            decoder_scopes.add(key)
-            before = len(tree.nodes)
-            from .bios_parser import Buffer
-            builder.parse_region(Buffer(data, span), 0)
-            for node in tree.nodes[before:]:
-                if node.kind in ("Decoded buffer", "Payload") and node.span:
-                    enqueue(node.span)
-                if (node.kind.casefold() in ("section · raw", "firmware file · raw") and node.body and
-                        _ite_bounded_size(node.body.size)):
-                    bounded_images.add((node.body.offset, node.body.size))
-                    enqueue(node.body)
-        for region in descriptor:
-            add(region)
-        for detector in (microchip_images, microchip_flash_images, hp_ec_images, ite_images, ene_images, ccg_images, iflash_records, pfs_records,
-                         insyde_fdm_regions):
-            detected = (ite_images(data, span, bounded=key in bounded_images,
-                                   preserve_payload=span != tree.nodes[0].span)
-                        if detector is ite_images else
-                        detector(data, span, bounded=key in bounded_images)
-                        if detector in (ene_images, ccg_images, microchip_flash_images) else
-                        pfs_records(data, span, payloads) if detector is pfs_records else detector(data, span))
-            for region in detected:
-                payload = data[region.span.offset - span.offset:region.span.offset - span.offset + region.span.size]
-                if detector is pfs_records and region.role == "BIOS" and payload.startswith(b"PFS.HDR."):
-                    rebuilt = dell_biosguard_image(payload)
-                    if rebuilt:
-                        buffer = builder.store(rebuilt[0], "Reassembled BIOS Guard region")
-                        builder.add(0, "BIOS", "Decoded buffer", buffer, note=rebuilt[1])
-                        add(Region("BIOS", "Dell BIOS Guard region", buffer.span, rebuilt[1], 4))
-                        enqueue(buffer.span, True)
-                        continue
-                    region.role = "BIOS update package"
-                    region.evidence += " Nested update container; not a standalone chip image."
-                if region.role == "BIOS" and intel_descriptor(payload, region.span):
-                    # A wrapped full-SPI image is not the descriptor's BIOS region.
-                    add(Region("SPI flash", region.format, region.span, region.evidence, region.priority))
-                else:
-                    add(region)
-                if detector in (iflash_records, pfs_records, insyde_fdm_regions):
-                    bounded_images.add((region.span.offset, region.span.size))
-                    if detector in (iflash_records, insyde_fdm_regions):
-                        boundaries[(region.span.offset, region.span.size)] = (
-                            span, 'iflash' if detector is iflash_records else 'hfdm')
-                    enqueue(region.span, region.role == "BIOS")
-        if not descriptor and span == tree.nodes[0].span:
-            if tree.format in ("UEFI firmware image", "UEFI volumes"):
-                capsule = capsule_header(data)
-                if capsule:
-                    tree.format = 'UEFI update capsule'
-                    add(Region('BIOS update package', 'UEFI update capsule', span,
-                               f'EFI capsule header: {capsule[0]} bytes; exact declared image size and flags validated. '
-                               'Contains parsed UEFI volumes and may contain several firmware components. '
-                               'This export retains the update container; it is not a complete SPI chip image.', 1))
-                else:
-                    add(Region("BIOS", "UEFI firmware image", span,
-                               "Complete input image containing parsed UEFI firmware volumes.", 1))
-            elif tree.format == "Intel ME image":
-                add(Region("Intel ME / CSME", "Intel ME image", span,
-                           "Intel ME container recognized by its firmware parser.", 3))
-
-    selected = []
-    for region in sorted(found, key=lambda r: (-r.priority, -r.span.size)):
-        if (region.role == 'EC' and region.format == 'Intel flash descriptor' and
-                region.span.offset in ec_carriers):
-            # The descriptor's EC storage contains a parsed component directory.
-            # Show its controller image, not the directory plus unrelated data.
-            continue
-        if region.role == 'USB-PD' and region.priority < 4:
-            # A whole-flash candidate cannot borrow bytes from adjacent PFS
-            # records, signatures or headers to fill a missing bootloader.
-            def crosses(bound):
-                a, b = region.span.offset, bound.offset
-                if region.span.source_offset is not None and bound.source_offset is not None:
-                    a, b = region.span.source_offset, bound.source_offset
-                return (max(a, b) < min(a + region.span.size, b + bound.size)
-                        and not contains(bound, region.span))
-            if any(crosses(bound) for bound in package_bounds.values()):
-                continue
-        if region.role == "BIOS" and region.priority == 1 and any(r.role == "BIOS" for r in selected):
-            continue
-        prior = next((r for r in selected if r.role == region.role and contains(r.span, region.span)), None)
-        if prior:
-            if (prior.format in ("Intel flash descriptor", "Insyde Flash Device Map",
-                                 "AMI BIOS Guard component", "Dell PFS payload") and
-                    region.role in ("EC", "USB-PD") and region.priority < prior.priority):
-                prior.format = (region.format if prior.format != "Intel flash descriptor"
-                                else prior.format + " · " + region.format)
-                prior.evidence += " Contained image validation: " + region.evidence
-            continue
-        selected.append(region)
-    if not selected:
-        selected = [Region("Capsule payload", "UEFI capsule payload", span,
-                           "Payload bounded by the capsule header. Its firmware role was not identified.")
-                    for span in capsules] or [Region("Unidentified image", "Raw binary", tree.nodes[0].span,
-                           "No supported region or controller-image format was identified. "
-                           "This does not establish whether EC or USB-PD firmware is absent.")]
-    order = {name: index for index, name in enumerate(("SPI flash", "BIOS", "Secondary BIOS", "EC", "USB-PD",
-             "Intel ME / CSME", "Thunderbolt", "GbE", "Flash descriptor"))}
-    selected.sort(key=lambda r: (order.get(r.role, 99), r.span.offset))
-    counts, sequence = Counter(r.role for r in selected), Counter()
-    tree.regions = []
-    identical = {}
-    builder.storage.flush()
-    hashes = [hashlib.sha256(read_span(directory, r.span)).hexdigest() for r in selected[:MAX_REGIONS]]
-    label_hashes, label_sequence = {}, Counter()
-    for region, digest in zip(selected, hashes):
-        label_hashes.setdefault((region.role, region.label), set()).add(digest)
-    for region, digest in zip(selected, hashes):
-        sequence[region.role] += 1
-        name = region.role + (f" {sequence[region.role]}" if counts[region.role] > 1 else "")
-        display_name = name + (" · " + region.label if region.label else "")
-        label_key = (region.role, region.label)
-        if region.label and len(label_hashes[label_key]) > 1:
-            label_sequence[label_key] += 1
-            display_name += f" · variant {label_sequence[label_key]}"
-        duplicate = identical.get((region.role, region.span.size, digest))
-        if duplicate:
-            display_name += " (identical payload)"
-            region.evidence += (f' Payload is byte-for-byte identical to {duplicate}. '
-                                'Its separate location/target is preserved.')
-        else:
-            identical[(region.role, region.span.size, digest)] = name
-        # This is a byte-for-byte reference into the cached input/decompressed
-        # buffer, not a reconstruction or a programming operation.
-        from .bios_parser import Buffer
-        node = builder.add(0, name, region.format, Buffer(b"", region.span), note=region.evidence,
-                           display_name=display_name)
-        if (region.span.offset, region.span.size) in boundaries:
-            node.boundary, node.boundary_kind = boundaries[(region.span.offset, region.span.size)]
-        if region.role in ("EC", "USB-PD"):
-            from .bios import programming_image
-            if region.span.size <= 1024 * 1024:
-                program = programming_image(directory, node)
-                node.programming, node.programming_note = program.available, program.description
-            else:
-                node.programming_note = "This region does not have a supported complete EC/USB-PD flash layout."
-        tree.regions.append(node.id)
-    missing = [role for role in ("EC", "USB-PD") if not counts[role]]
-    if missing:
-        builder.warn("No recognized " + " or ".join(missing) + " firmware payload was identified; "
-                     "it may be absent, stored separately, or use an unsupported format.")
-    if len(selected) > MAX_REGIONS or pending:
-        builder.warn("Region analysis reached its component limit; enclosing image data remains available.")

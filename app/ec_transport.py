@@ -23,14 +23,6 @@ class ECTransport(PicoTransport):
         "NPCXERASE": 20, "NPCXCHECK": 5, "NPCXCLOSE": 5,
     }
 
-    def __init__(self, port, timeout=2):
-        super().__init__(port, timeout)
-        self._fast_aai = None
-        self._fast_aai256 = False
-        self._fast_aai_v2 = False
-        self._fast_aai_v2_256 = False
-        self._fast_page = False
-
     @classmethod
     def wait_power_cycle(cls, port, pins, status=lambda message: None):
         """Arm the Pico before target power is removed and restored."""
@@ -139,30 +131,19 @@ class ECTransport(PicoTransport):
         return bytes.fromhex(match[2])
 
     def fast_aai_available(self):
-        if self._fast_aai is None:
-            caps = self.capabilities()
-            self._fast_aai = "AAI64" in caps
-            self._fast_aai256 = "AAI256" in caps
-            self._fast_aai_v2 = "AAIV2_64" in caps
-            self._fast_aai_v2_256 = "AAIV2_256" in caps
-            self._fast_page = "PAGE64" in caps
-        return self._fast_aai
+        return self.supports("AAI64")
 
     def fast_aai256_available(self):
-        self.fast_aai_available()
-        return self._fast_aai256
+        return self.supports("AAI256")
 
     def fast_aai_v2_available(self):
-        self.fast_aai_available()
-        return self._fast_aai_v2
+        return self.supports("AAIV2_64")
 
     def fast_aai_v2_256_available(self):
-        self.fast_aai_available()
-        return self._fast_aai_v2_256
+        return self.supports("AAIV2_256")
 
     def fast_page_available(self):
-        self.fast_aai_available()
-        return self._fast_page
+        return self.supports("PAGE64")
 
     def program_v2_64(self, address, data, page_program=False):
         name = "PAGE64" if page_program else "AAIV2_64"

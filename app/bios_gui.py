@@ -11,7 +11,7 @@ from PySide6.QtCore import (
     QAbstractItemModel, QModelIndex, QProcess, QSize, QSortFilterProxyModel, Qt, QTimer,
 )
 from PySide6.QtWidgets import (
-    QAbstractItemView, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel,
+    QAbstractItemView, QFileDialog, QFrame, QHBoxLayout, QHeaderView,
     QLineEdit, QListWidget, QMenu, QPlainTextEdit, QProgressBar, QPushButton,
     QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QTreeView, QVBoxLayout, QWidget,
 )

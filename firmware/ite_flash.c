@@ -95,25 +95,52 @@ failed: {
     }
 }
 
-void program_flash_block(uint32_t address, const uint8_t *data,
-                                size_t count) {
-    const char *name = count == 256 ? "AAI256" : "AAI64";
-    if (!dbgr_hold_until_us) { usb_printf("ERR %s_NO_DBGR\n", name); return; }
-    if ((count != 64 && count != 256) ||
-        address > ITE_FLASH_MAX_SIZE - count || (address & (count - 1u))) {
-        usb_printf("ERR %s_ADDRESS\n", name); return;
+static bool program_ready(const char *name, uint32_t address, size_t count, bool page_program) {
+    if (!dbgr_hold_until_us) {
+        usb_printf("ERR %s_NO_DBGR\n", name);
+        return false;
     }
-    const char *stage = "FOLLOW";
-    bool quick_mode = false;
+    if ((count != 64 && count != 256) || (page_program && count != 64) ||
+        address > ITE_FLASH_MAX_SIZE - count || (address & (count - 1u))) {
+        usb_printf("ERR %s_ADDRESS\n", name);
+        return false;
+    }
     spi_last_status = 0xff;
     dbgr_hold_tick();
-    if (!dbgr_hold_until_us) { usb_printf("ERR %s_DBGR_HOLD_LOST\n", name); return; }
-    const uint8_t follow[][2] = {
-        {0x07, 0x7f}, {0x06, 0xff}, {0x05, 0xfe}, {0x04, 0}, {0x08, 0}
-    };
-    for (unsigned i = 0; i < sizeof follow / sizeof follow[0]; ++i) {
-        if (!dbgr_reg_write(follow[i][0], follow[i][1])) goto failed;
+    if (!dbgr_hold_until_us) {
+        usb_printf("ERR %s_DBGR_HOLD_LOST\n", name);
+        return false;
     }
+    return true;
+}
+
+static bool program_address(uint32_t address) {
+    for (int shift = 16; shift >= 0; shift -= 8) {
+        uint8_t value = (address >> shift) & 0xffu;
+        if (!ite_write_i2c(0x35, &value, 1)) return false;
+    }
+    return true;
+}
+
+static void program_failed(const char *name, const char *stage, uint32_t address, bool quick_mode) {
+    /* Keep the original error even if cleanup also fails. */
+    const char *reason = i2c_error ? i2c_error : "SPI_STATUS_ERROR";
+    if (quick_mode) {
+        uint8_t finish = 0xff;
+        ite_write_i2c(0x35, &finish, 1);
+    }
+    dbgr_reg_write(0x10, 0);
+    spi_short_command(0x04);
+    usb_printf("ERR %s_%s ADDR=%06lX STATUS=%02X %s\n", name,
+               stage, (unsigned long)address, spi_last_status, reason);
+}
+
+void program_flash_block(uint32_t address, const uint8_t *data, size_t count) {
+    const char *name = count == 256 ? "AAI256" : "AAI64";
+    if (!program_ready(name, address, count, false)) return;
+    const char *stage = "FOLLOW";
+    bool quick_mode = false;
+    if (!flash_follow()) goto failed;
     stage = "WRITE_ENABLE";
     if (!spi_short_command(0x06) || !spi_wait_status(3, 2)) goto failed;
     dbgr_hold_tick();
@@ -121,10 +148,7 @@ void program_flash_block(uint32_t address, const uint8_t *data,
     stage = "AAI_COMMAND";
     if (!spi_short_command(0xad)) goto failed;
     stage = "ADDRESS";
-    for (int shift = 16; shift >= 0; shift -= 8) {
-        uint8_t value = (address >> shift) & 0xffu;
-        if (!ite_write_i2c(0x35, &value, 1)) goto failed;
-    }
+    if (!program_address(address)) goto failed;
     stage = "AAI_READY";
     if (!spi_wait_status(1, 0)) goto failed;
     stage = "QUICK_MODE";
@@ -147,50 +171,26 @@ void program_flash_block(uint32_t address, const uint8_t *data,
     dbgr_hold_refresh();
     usb_printf("%s %06lX OK\n", name, (unsigned long)address);
     return;
-failed: {
-        const char *reason = i2c_error ? i2c_error : "SPI_STATUS_ERROR";
-        if (quick_mode) {
-            uint8_t finish = 0xff;
-            ite_write_i2c(0x35, &finish, 1);
-        }
-        dbgr_reg_write(0x10, 0);
-        spi_short_command(0x04);
-        usb_printf("ERR %s_%s ADDR=%06lX STATUS=%02X %s\n", name,
-               stage, (unsigned long)address, spi_last_status, reason);
-    }
+failed:
+    program_failed(name, stage, address, quick_mode);
 }
 
 /* Newer IT8xxx 8315 eFlash sends the first AAI word through 0x35 before
  * quick block mode. KGD eFlash uses SPI page-program (0x02) instead. */
 void program_flash_v2_block(uint32_t address, const uint8_t *data,
-                                   size_t count, bool page_program) {
+                            size_t count, bool page_program) {
     const char *name = page_program ? "PAGE64" :
                        count == 256 ? "AAIV2_256" : "AAIV2_64";
-    if (!dbgr_hold_until_us) { usb_printf("ERR %s_NO_DBGR\n", name); return; }
-    if ((count != 64 && count != 256) || (page_program && count != 64) ||
-        address > ITE_FLASH_MAX_SIZE - count || (address & (count - 1u))) {
-        usb_printf("ERR %s_ADDRESS\n", name); return;
-    }
+    if (!program_ready(name, address, count, page_program)) return;
     const char *stage = "FOLLOW";
     bool quick_mode = false;
-    spi_last_status = 0xff;
-    dbgr_hold_tick();
-    if (!dbgr_hold_until_us) { usb_printf("ERR %s_DBGR_HOLD_LOST\n", name); return; }
-    const uint8_t follow[][2] = {
-        {0x07, 0x7f}, {0x06, 0xff}, {0x05, 0xfe}, {0x04, 0}, {0x08, 0}
-    };
-    for (unsigned i = 0; i < sizeof follow / sizeof follow[0]; ++i) {
-        if (!dbgr_reg_write(follow[i][0], follow[i][1])) goto failed;
-    }
+    if (!flash_follow()) goto failed;
     stage = "WRITE_ENABLE";
     if (!spi_short_command(0x06) || !spi_wait_status(3, 2)) goto failed;
     stage = "PROGRAM_COMMAND";
     if (!spi_short_command(page_program ? 0x02 : 0xad)) goto failed;
     stage = "ADDRESS";
-    for (int shift = 16; shift >= 0; shift -= 8) {
-        uint8_t value = (address >> shift) & 0xffu;
-        if (!ite_write_i2c(0x35, &value, 1)) goto failed;
-    }
+    if (!program_address(address)) goto failed;
     if (page_program) {
         stage = "PAGE_DATA";
         if (!ite_write_i2c(0x79, data, count)) goto failed;
@@ -224,17 +224,8 @@ void program_flash_v2_block(uint32_t address, const uint8_t *data,
     dbgr_hold_refresh();
     usb_printf("%s %06lX OK\n", name, (unsigned long)address);
     return;
-failed: {
-        const char *reason = i2c_error ? i2c_error : "SPI_STATUS_ERROR";
-        if (quick_mode) {
-            uint8_t finish = 0xff;
-            ite_write_i2c(0x35, &finish, 1);
-        }
-        dbgr_reg_write(0x10, 0);
-        spi_short_command(0x04);
-        usb_printf("ERR %s_%s ADDR=%06lX STATUS=%02X %s\n", name,
-               stage, (unsigned long)address, spi_last_status, reason);
-    }
+failed:
+    program_failed(name, stage, address, quick_mode);
 }
 
 void read_flash_page(uint32_t address) {
@@ -279,4 +270,3 @@ void read_flash_page(uint32_t address) {
     usb_puts("");
     dbgr_hold_refresh();
 }
-

@@ -35,6 +35,24 @@ from .updates import UpdateChecker
 from .window_chrome import SparkWindow
 
 
+def _flash_confirmation(action, profile, protocol):
+    writing = action == "write"
+    label = "erase and write" if writing else "erase"
+    target = "EC flash"
+    verification = "The written image will be verified. " if writing else ""
+    if profile.transport in ("mec_swd", "mec_jtag"):
+        if profile.name == "MEC1503":
+            target = f"{len(protocol.layouts)} detected EC image(s)"
+            verification = "Other flash regions are preserved. " + (
+                "The written images will be verified. " if writing else
+                "Boot headers are retained for subsequent writes; firmware bytes are cleared and verified. ")
+        else:
+            target = f"complete {protocol.size // 1024} KiB EC flash"
+            if not writing:
+                verification = "Erased bytes will be verified. "
+    return f"This will {label} the {target}. {verification}Continue?"
+
+
 class Window(SparkWindow):
     def __init__(self, settings=None, auto_discovery=True):
         super().__init__()
@@ -511,6 +529,32 @@ class Window(SparkWindow):
             return tuple(control.value() for control in (self.jtms, self.jtck, self.jtdi, self.jtdo, self.jtrst))
         return self.sda.value(), self.scl.value()
 
+    def _choose_ec_image(self, profile):
+        image_path, _ = QFileDialog.getOpenFileName(
+            self, "Select EC firmware image", str(self.last_directory("images")),
+            "Binary image (*.bin);;All files (*)"
+        )
+        if not image_path or self.connected_protocol is None:
+            return
+        self.remember_directory("images", image_path)
+        try:
+            image_size = Path(image_path).stat().st_size
+        except OSError as exc:
+            QMessageBox.critical(self, "Cannot open image", str(exc))
+            return
+        if profile.transport == "mec_swd" and profile.name == "MEC1503":
+            from .mec_image import prepare_mec1503_image
+            try:
+                prepare_mec1503_image(Path(image_path).read_bytes(), self.connected_protocol.layouts)
+            except (OSError, ValueError) as exc:
+                QMessageBox.critical(self, "Invalid EC image", str(exc))
+                return
+        elif image_size != self.flash_size_bytes():
+            QMessageBox.critical(self, "Wrong image size",
+                                 f"Expected {self.flash_size_bytes()} bytes; file has {image_size}.")
+            return
+        return image_path
+
     def start(self, action, image_path=None, confirmed=False):
         if self._pending_operation is not None or (self._close_when_idle and action != "disconnect"):
             return
@@ -525,20 +569,19 @@ class Window(SparkWindow):
         profile = self.model.currentData()
         if not profile or not self.port.currentData():
             return
-        if profile.transport in ("ite", "npcx_swd", "mec_swd", "mec_jtag"):
+        validator = {"ite": validate_ite_pins, "mec_jtag": validate_jtag_pins,
+                     "npcx_swd": validate_swd_pins, "mec_swd": validate_swd_pins}.get(profile.transport)
+        if validator:
             try:
-                validator = (validate_jtag_pins if profile.transport == "mec_jtag" else
-                             validate_swd_pins if profile.transport in ("npcx_swd", "mec_swd") else validate_ite_pins)
                 validator(*self.ec_pins())
             except ValueError as exc:
                 QMessageBox.information(self, "Select GPIO pins", str(exc))
                 return
         if action in ("read", "write", "erase") and self.connected_identity is None:
             return
-        read_size = None
         if action == "read":
             try:
-                read_size = resolve_read_size(self.flash_size_bytes(), profile)
+                resolve_read_size(self.flash_size_bytes(), profile)
             except ValueError as exc:
                 QMessageBox.information(self, "Select flash size", str(exc))
                 return
@@ -547,48 +590,16 @@ class Window(SparkWindow):
                     self.flash_size_bytes() not in profile.flash_sizes):
                 return
             if action == "write" and image_path is None:
-                image_path, _ = QFileDialog.getOpenFileName(
-                    self, "Select EC firmware image", str(self.last_directory("images")),
-                    "Binary image (*.bin);;All files (*)"
-                )
+                image_path = self._choose_ec_image(profile)
                 if not image_path:
                     return
-                self.remember_directory("images", image_path)
-                try:
-                    image_size = Path(image_path).stat().st_size
-                except OSError as exc:
-                    QMessageBox.critical(self, "Cannot open image", str(exc))
+            if not confirmed:
+                message = _flash_confirmation(action, profile, self.connected_protocol)
+                answer = QMessageBox.question(self, "Confirm EC flash operation", message,
+                                              QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                              QMessageBox.StandardButton.No)
+                if answer != QMessageBox.StandardButton.Yes:
                     return
-                if profile.transport == "mec_swd" and profile.name == "MEC1503":
-                    from .mec_image import prepare_mec1503_image
-                    try:
-                        prepare_mec1503_image(Path(image_path).read_bytes(), self.connected_protocol.layouts)
-                    except (OSError, ValueError) as exc:
-                        QMessageBox.critical(self, "Invalid EC image", str(exc))
-                        return
-                elif image_size != self.flash_size_bytes():
-                    QMessageBox.critical(self, "Wrong image size",
-                                         f"Expected {self.flash_size_bytes()} bytes; file has {image_size}.")
-                    return
-            label = "erase and write" if action == "write" else "erase"
-            message = (f"This will {label} the EC flash. "
-                       + ("The written image will be verified. " if action == "write" else "")
-                       + "Continue?")
-            if profile.transport in ("mec_swd", "mec_jtag"):
-                p = self.connected_protocol
-                message = (f"This will {label} the complete {p.size // 1024} KiB EC flash. "
-                           + ("The written image will be verified. " if action == "write" else "Erased bytes will be verified. ")
-                           + "Continue?")
-                if profile.name == "MEC1503":
-                    message = (f"This will {label} the {len(p.layouts)} detected EC image(s). "
-                               "Other flash regions are preserved. "
-                               + ("The written images will be verified. " if action == "write" else
-                                  "Boot headers are retained for subsequent writes; firmware bytes are cleared and verified. ") + "Continue?")
-            if not confirmed and QMessageBox.question(self, "Confirm EC flash operation", message,
-                                    QMessageBox.StandardButton.Yes |
-                                    QMessageBox.StandardButton.No,
-                                    QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
-                return
             if self.connected_identity is None:
                 return
         # Keepalive can own USB at click time or start inside a native dialog.
@@ -598,6 +609,9 @@ class Window(SparkWindow):
                 self._pending_operation = (action, image_path)
                 self.update_buttons()
             return
+        self._start_worker(action, profile, image_path)
+
+    def _start_worker(self, action, profile, image_path):
         if action not in ("keepalive", "disconnect"):
             self.begin_operation(action)
             self.note("Connecting to EC..." if action == "connect" else "Checking the EC session...")
@@ -632,11 +646,42 @@ class Window(SparkWindow):
         )
         self.power_prompt.show()
 
-    def on_finished(self, action, result):
+    def _close_power_prompt(self):
         if self.power_prompt is not None:
             self.power_prompt.close()
             self.power_prompt.deleteLater()
             self.power_prompt = None
+
+    def _apply_connection(self, result):
+        self.connected_identity, hold_active, detected_protocol = result
+        profile = self.model.currentData()
+        self.connected_protocol = detected_protocol
+        if profile.transport in ("npcx_swd", "mec_swd") and detected_protocol is not None:
+            self.flash_size.blockSignals(True)
+            self.flash_size.setValue(detected_protocol.size // 1024)
+            self.flash_size.blockSignals(False)
+        self.update_identity_label()
+        self.set_status("EC connected", "success")
+        self.progress.hide()
+        if detected_protocol:
+            self.note(f"Flash protocol: {detected_protocol.name} ({detected_protocol.program_method})")
+        if detected_protocol is not None and not getattr(detected_protocol, "writable", True):
+            self.note("Read is available. Flash write protection is active; automatic unprotection is not provided.")
+        elif detected_protocol is not None and self.flash_size_bytes() in profile.flash_sizes:
+            self.note("EC connected. Read, Write and Erase are available.")
+        elif profile.read_protocol:
+            if self.flash_size_bytes() in profile.flash_sizes:
+                self.note("EC connected. Read is available for the selected size.")
+            else:
+                self.note("EC connected. Select a flash size to enable Read.")
+        else:
+            self.note("EC identified. Read protocol for this family is not implemented yet.")
+        if hold_active and profile.read_protocol:
+            self.keepalive.start()
+        self.update_buttons()
+
+    def on_finished(self, action, result):
+        self._close_power_prompt()
         if action == "keepalive":
             return
         if action == "disconnect":
@@ -649,32 +694,7 @@ class Window(SparkWindow):
             if not current:
                 self.set_status("Pico disconnected. Connect again to identify the EC.", "warning")
                 return
-            (chip, version), hold_active, detected_protocol = result
-            self.connected_identity = (chip, version)
-            self.connected_protocol = detected_protocol
-            if self.model.currentData().transport in ("npcx_swd", "mec_swd") and detected_protocol is not None:
-                self.flash_size.blockSignals(True)
-                self.flash_size.setValue(detected_protocol.size // 1024)
-                self.flash_size.blockSignals(False)
-            self.update_identity_label()
-            self.set_status("EC connected", "success")
-            self.progress.hide()
-            if detected_protocol:
-                self.note(f"Flash protocol: {detected_protocol.name} ({detected_protocol.program_method})")
-            if detected_protocol is not None and not getattr(detected_protocol, "writable", True):
-                self.note("Read is available. Flash write protection is active; automatic unprotection is not provided.")
-            elif detected_protocol is not None and self.flash_size_bytes() in self.model.currentData().flash_sizes:
-                self.note("EC connected. Read, Write and Erase are available.")
-            elif self.model.currentData().read_protocol:
-                if self.flash_size_bytes() in self.model.currentData().flash_sizes:
-                    self.note("EC connected. Read is available for the selected size.")
-                else:
-                    self.note("EC connected. Select a flash size to enable Read.")
-            else:
-                self.note("EC identified. Read protocol for this family is not implemented yet.")
-            if hold_active and self.model.currentData().read_protocol:
-                self.keepalive.start()
-            self.update_buttons()
+            self._apply_connection(result)
         elif action == "read":
             identity, data = result
             self.update_identity_label()
@@ -732,10 +752,7 @@ class Window(SparkWindow):
         self.update_buttons()
 
     def on_failed(self, message):
-        if self.power_prompt is not None:
-            self.power_prompt.close()
-            self.power_prompt.deleteLater()
-            self.power_prompt = None
+        self._close_power_prompt()
         self.finish_progress(failed=True)
         self.set_status(self.failure_summary(message), "error")
         self.status.setToolTip(message)

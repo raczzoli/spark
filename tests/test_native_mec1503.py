@@ -1,35 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Production SAF firmware with independent portal/NOR/DMA and USB models."""
-import importlib.util
 import json
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import ROOT, SWD_SOURCES, build_native
 
 
 class NativeMec1503Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        compiler = [sys.executable, "-m", "ziglang", "cc"] if importlib.util.find_spec("ziglang") else [os.environ.get("CC") or shutil.which("cc") or "gcc"]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.exe = Path(cls.temp.name) / "mec_saf.exe"
-        files = ["tests/native/mec_saf_harness.c", "firmware/mec.c", "firmware/mec_commands.c",
-                 "firmware/npcx.c", "firmware/npcx_commands.c", "firmware/ec_commands.c",
-                 "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c", "tests/native/mec1663_stub.c"]
-        result = subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Itests/native", "-Ifirmware", *files, "-o", str(cls.exe)], cwd=ROOT, capture_output=True, text=True, timeout=180)
-        if result.returncode:
-            raise RuntimeError(result.stdout + result.stderr)
-        cls.parser = Path(cls.temp.name) / "mec_image.exe"
-        result = subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Ifirmware", "tests/native/mec_image_harness.c", "-o", str(cls.parser)], cwd=ROOT, capture_output=True, text=True, timeout=180)
-        if result.returncode:
-            raise RuntimeError(result.stdout + result.stderr)
+        cls.exe = build_native(cls, "tests/native/mec_saf_harness.c", *SWD_SOURCES)
+        cls.parser = build_native(cls, "tests/native/mec_image_harness.c", stubs=False)
 
     def run_c(self, *args):
         return subprocess.check_output([str(self.exe), *args], text=True, timeout=30).splitlines()

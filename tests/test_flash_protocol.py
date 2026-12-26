@@ -85,6 +85,19 @@ class FlashProtocolTests(unittest.TestCase):
         ECProbe(bus, page_mode=True).write_flash(image, LEGACY)
         self.assertEqual(bus.blocks, [(0, b"\x12" * 64)])
 
+    def test_largest_fast_command_wins_and_erased_blocks_still_report_progress(self):
+        from unittest.mock import Mock
+        image = b"\xff" * (64 * 1024 - 1) + b"\x00"
+        for protocol, command in ((LEGACY, "program256"), (V2, "program_v2_256")):
+            with self.subTest(protocol=protocol.program_method):
+                bus = Mock()
+                calls = []
+                ECProbe(bus).write_flash(image, protocol, lambda done, total: calls.append((done, total)))
+                getattr(bus, command).assert_called_once_with(len(image) - 256, image[-256:])
+                bus.program64.assert_not_called()
+                bus.program_v2_64.assert_not_called()
+                self.assertEqual(calls, [(end, len(image)) for end in range(256, len(image) + 1, 256)])
+
     def test_legacy_aai_polls_before_quick_block_transfer(self):
         bus = RecordingBus()
         image = b"\x12\x34" + b"\xff" * (SUPPORTED_SIZE - 2)

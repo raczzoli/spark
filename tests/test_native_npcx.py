@@ -1,36 +1,19 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Production SWD on GPIO edges and NPCX on an independent FIU/NOR model."""
-import importlib.util
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 from app.npcx_models import NPCX_MODELS, JEDEC_SIZES
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import SWD_SOURCES, build_native
 
 
 class NativeNpcxTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        compiler = [sys.executable, "-m", "ziglang", "cc"] if importlib.util.find_spec("ziglang") else [os.environ.get("CC") or shutil.which("cc") or "gcc"]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.binaries = {}
-        sources = {
-            "swd": ["tests/native/swd_harness.c", "firmware/swd.c"],
-            "npcx": ["tests/native/npcx_harness.c", "firmware/npcx.c", "firmware/npcx_commands.c",
-                     "firmware/mec.c", "firmware/mec_commands.c", "firmware/ec_commands.c", "firmware/device_runtime.c", "firmware/usb_commands.c", "firmware/usb_output.c", "tests/native/mec1663_stub.c"],
+        cls.binaries = {
+            "swd": build_native(cls, "tests/native/swd_harness.c", "firmware/swd.c"),
+            "npcx": build_native(cls, "tests/native/npcx_harness.c", *SWD_SOURCES),
         }
-        for name, files in sources.items():
-            exe = Path(cls.temp.name) / (name + ".exe")
-            result = subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Itests/native", "-Ifirmware", *files, "-o", str(exe)], cwd=ROOT, capture_output=True, text=True, timeout=180)
-            if result.returncode:
-                raise RuntimeError(result.stdout + result.stderr)
-            cls.binaries[name] = exe
 
     def run_c(self, engine, *args):
         return subprocess.check_output([str(self.binaries[engine]), *map(str, args)], text=True, timeout=30).splitlines()

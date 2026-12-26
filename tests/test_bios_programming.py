@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-import struct
 import tempfile
 import unittest
 import zipfile
@@ -8,16 +7,9 @@ import zipfile
 from app.bios import BiosTree, Span, export_programming_bin, export_rebuilt_bin, export_zip
 from app.bios_parser import analyze
 from app.bios_programming import inspect_image
-from tests.bios_fixtures import (ccg_image, hp_ec_image, ite_image, microchip_image, nds32_image,
+from tests.bios_fixtures import (ccg_flash, ccg_image, hp_ec_image, ite_image, microchip_image, nds32_image,
                                 ene_banked_image, microchip_v0_image, tagged_microchip_image)
 from tests.bios_container_fixtures import hp_pss_image
-
-
-def ccg_flash():
-    data = bytearray(ccg_image())
-    struct.pack_into("<II", data, 0, 0x20002000, 0x81)
-    data[0x80:0x84] = bytes.fromhex("00b500bd")
-    return bytes(data)
 
 
 class BiosProgrammingTests(unittest.TestCase):

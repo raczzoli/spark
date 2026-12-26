@@ -349,6 +349,98 @@ bool mec_close(void) {
     automatic=portal=regions_ready=scratch_saved=portal_saved=false;
     selected=NULL; return okay;
 }
+
+static bool identify_target(void) {
+    uint32_t value;
+    if (!swd_read32(CPUID,&value) || !chip_id(&identity.soc)) return false;
+    if ((value&0xff0ffff0)!=0x410fc240) return fail("MEC_CPU");
+    if (!matches(identity.soc)) return fail("MEC_MODEL_ID");
+    if (automatic) {
+        if (!swd_read32(SAF_MISC,&value)) return false;
+        portal=!!(value&(1u<<12));
+        if (portal) {
+            for (unsigned i=0;i<9;i++)
+                if (!swd_read32(SAF_BASE+saf_offsets[i],&saf_config[i])) return false;
+        }
+    }
+    return true;
+}
+
+static bool halt_target(void) {
+    uint32_t value;
+    if (!ownership() || !swd_read32(DHCSR,&saved_core)) return false;
+    core_saved=true;
+    if (!swd_write32(DHCSR,0xa05f0003)) return false;
+    uint64_t end=time_us_64()+500000;
+    do {
+        if (!swd_read32(DHCSR,&value)) return false;
+        if (value&HALTED) break;
+        if (time_us_64()>=end) return fail("MEC_HALT_TIMEOUT");
+    } while (true);
+    if (!swd_read32(wdt,&saved_wdt)) return false;
+    wdt_saved=true;
+    if (!swd_write32(wdt,saved_wdt&~1u) || !swd_read32(wdt,&value)) return false;
+    if (value&1) return fail("MEC_WATCHDOG");
+    return true;
+}
+
+static bool open_saf_portal(void) {
+    uint32_t value;
+    if (saf_config[0]>=0x8000000u || saf_config[0]<0xfffffu ||
+        ((saf_config[0]+1)&4095u) || !saf_config[1] || (saf_config[1]&4095u)) {
+        return fail("MEC_SAF_GEOMETRY");
+    }
+    identity.capacity=saf_config[0]+1;
+    identity.size=identity.capacity;
+    if (!swd_read32(SAF_BASE+0x44,&value)) return false;
+    if (value&1) return fail("MEC_SAF_BUSY");
+    if (!swd_read32(SAF_BASE+0x18,&portal_regs[0]) ||
+        !swd_read32(SAF_BASE+0x1c,&portal_regs[1]) ||
+        !swd_read32(SAF_BASE+0x24,&portal_regs[2]) ||
+        !swd_read32(SAF_BASE+0x2c,&portal_regs[3]) ||
+        !swd_read32(SAF_BASE+0x28,&value)) return false;
+    if ((value&1) && (portal_regs[3]&1)) return fail("MEC_SAF_PENDING_IRQ");
+    for (unsigned i=0;i<16;i++) if (!swd_read32(SCRATCH+i*4,&scratch[i])) return false;
+    scratch_saved=portal_saved=true;
+    if (!swd_write32(SAF_BASE+0x2c,0)) return false;
+    active=true;
+    return detect_images() && state();
+}
+
+static bool open_qmspi(unsigned cs, uint32_t offset, uint32_t size) {
+    uint32_t value;
+    if (!swd_read32(SLEEP4,&saved_sleep)) return false;
+    sleep_saved=true;
+    if (!swd_write32(SLEEP4,saved_sleep&~(1u<<8)) ||
+        !rd(MODE,&saved_mode) || !rd(CTRL,&saved_ctrl) || !rd(INTEN,&saved_inten) ||
+        !rd(STATUS,&value)) return false;
+    if (value&ACTIVE) return fail("MEC_QMSPI_BUSY");
+    if (value&saved_inten&0xcc1fu) return fail("MEC_QMSPI_PENDING_IRQ");
+    if (!rd(COUNTS,&value)) return false;
+    if (value) return fail("MEC_QMSPI_FIFO_BUSY");
+    regs_saved=true;
+    /* 48 MHz / 48 = 1 MHz; also <=2 MHz with a 96 MHz peripheral clock.
+     * Preserve board pin routing; select only the explicitly requested CS. */
+    mode=(48u<<16)|(cs<<12)|1u;
+    if (!wr(MODE,saved_mode&~1u) || !wr(INTEN,0) || !wr(EXE,4) || !wr(MODE,mode)) return false;
+    if (!flash_id(&identity.jedec)) return false;
+    if (identity.jedec==0x620613) identity.capacity=512*1024;
+    else if (identity.jedec>=0xef4012 && identity.jedec<=0xef4018)
+        identity.capacity=1u<<(identity.jedec&255);
+    else if (automatic && (identity.jedec==0xef4019 || identity.jedec==0xef4020))
+        identity.capacity=identity.jedec==0xef4019 ? 0x2000000u : 0x4000000u;
+    else return fail("MEC_FLASH_ID");
+    identity.cs=(uint8_t)cs; identity.offset=offset; identity.size=size?size:identity.capacity;
+    if (identity.size>identity.capacity || offset>identity.capacity-identity.size) {
+        return fail("MEC_RANGE");
+    }
+    if (!status()) return false;
+    if ((identity.sr1&1) || (identity.sr2&0x80)) return fail("MEC_FLASH_BUSY");
+    active=true;
+    if (automatic && !detect_images()) return false;
+    return state();
+}
+
 bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
               uint32_t offset, uint32_t size, mec_identity *out) {
     error_text=NULL; memset(out,0,sizeof *out);
@@ -364,92 +456,21 @@ bool mec_open(const char *model, unsigned dio, unsigned clk, unsigned cs,
     }
     base=selected->legacy ? 0x40005400u : 0x40070000u;
     wdt=selected->legacy ? 0x40000004u : 0x40000404u;
-    if (!swd_open(dio,clk,&identity.dpidr)) goto failed;
-    uint32_t value;
-    if (!swd_read32(CPUID,&value) || !chip_id(&identity.soc)) goto failed;
-    if ((value&0xff0ffff0)!=0x410fc240) { fail("MEC_CPU"); goto failed; }
-    if (!matches(identity.soc)) { fail("MEC_MODEL_ID"); goto failed; }
-    if (automatic) {
-        if (!swd_read32(SAF_MISC,&value)) goto failed;
-        portal=!!(value&(1u<<12));
-        if (portal) {
-            for (unsigned i=0;i<9;i++)
-                if (!swd_read32(SAF_BASE+saf_offsets[i],&saf_config[i])) goto failed;
+
+    if (swd_open(dio,clk,&identity.dpidr) && identify_target() && halt_target()) {
+        bool opened = portal ? open_saf_portal() : open_qmspi(cs,offset,size);
+        if (opened) {
+            *out=identity;
+            return true;
         }
     }
-    if (!ownership() || !swd_read32(DHCSR,&saved_core)) goto failed;
-    core_saved=true;
-    if (!swd_write32(DHCSR,0xa05f0003)) goto failed;
-    uint64_t end=time_us_64()+500000;
-    do {
-        if (!swd_read32(DHCSR,&value)) goto failed;
-        if (value&HALTED) break;
-        if (time_us_64()>=end) { fail("MEC_HALT_TIMEOUT"); goto failed; }
-    } while (true);
-    if (!swd_read32(wdt,&saved_wdt)) goto failed;
-    wdt_saved=true;
-    if (!swd_write32(wdt,saved_wdt&~1u) || !swd_read32(wdt,&value)) goto failed;
-    if (value&1) { fail("MEC_WATCHDOG"); goto failed; }
-    if (portal) {
-        if (saf_config[0]>=0x8000000u || saf_config[0]<0xfffffu ||
-            ((saf_config[0]+1)&4095u) || !saf_config[1] || (saf_config[1]&4095u)) {
-            fail("MEC_SAF_GEOMETRY"); goto failed;
-        }
-        identity.capacity=saf_config[0]+1;
-        identity.size=identity.capacity;
-        if (!swd_read32(SAF_BASE+0x44,&value)) goto failed;
-        if (value&1) { fail("MEC_SAF_BUSY"); goto failed; }
-        if (!swd_read32(SAF_BASE+0x18,&portal_regs[0]) ||
-            !swd_read32(SAF_BASE+0x1c,&portal_regs[1]) ||
-            !swd_read32(SAF_BASE+0x24,&portal_regs[2]) ||
-            !swd_read32(SAF_BASE+0x2c,&portal_regs[3]) ||
-            !swd_read32(SAF_BASE+0x28,&value)) goto failed;
-        if ((value&1) && (portal_regs[3]&1)) { fail("MEC_SAF_PENDING_IRQ"); goto failed; }
-        for (unsigned i=0;i<16;i++) if (!swd_read32(SCRATCH+i*4,&scratch[i])) goto failed;
-        scratch_saved=portal_saved=true;
-        if (!swd_write32(SAF_BASE+0x2c,0)) goto failed;
-        active=true;
-        if (!detect_images() || !state()) goto failed;
-        *out=identity; return true;
-    }
-    if (!swd_read32(SLEEP4,&saved_sleep)) goto failed;
-    sleep_saved=true;
-    if (!swd_write32(SLEEP4,saved_sleep&~(1u<<8)) ||
-        !rd(MODE,&saved_mode) || !rd(CTRL,&saved_ctrl) || !rd(INTEN,&saved_inten) ||
-        !rd(STATUS,&value)) goto failed;
-    if (value&ACTIVE) { fail("MEC_QMSPI_BUSY"); goto failed; }
-    if (value&saved_inten&0xcc1fu) { fail("MEC_QMSPI_PENDING_IRQ"); goto failed; }
-    if (!rd(COUNTS,&value)) goto failed;
-    if (value) { fail("MEC_QMSPI_FIFO_BUSY"); goto failed; }
-    regs_saved=true;
-    /* 48 MHz / 48 = 1 MHz; also <=2 MHz with a 96 MHz peripheral clock.
-     * Preserve board pin routing; select only the explicitly requested CS. */
-    mode=(48u<<16)|(cs<<12)|1u;
-    if (!wr(MODE,saved_mode&~1u) || !wr(INTEN,0) || !wr(EXE,4) || !wr(MODE,mode)) goto failed;
-    if (!flash_id(&identity.jedec)) goto failed;
-    if (identity.jedec==0x620613) identity.capacity=512*1024;
-    else if (identity.jedec>=0xef4012 && identity.jedec<=0xef4018)
-        identity.capacity=1u<<(identity.jedec&255);
-    else if (automatic && (identity.jedec==0xef4019 || identity.jedec==0xef4020))
-        identity.capacity=identity.jedec==0xef4019 ? 0x2000000u : 0x4000000u;
-    else { fail("MEC_FLASH_ID"); goto failed; }
-    identity.cs=(uint8_t)cs; identity.offset=offset; identity.size=size?size:identity.capacity;
-    if (identity.size>identity.capacity || offset>identity.capacity-identity.size) {
-        fail("MEC_RANGE"); goto failed;
-    }
-    if (!status()) goto failed;
-    if ((identity.sr1&1) || (identity.sr2&0x80)) { fail("MEC_FLASH_BUSY"); goto failed; }
-    active=true;
-    if (automatic && !detect_images()) goto failed;
-    if (!state()) goto failed;
-    *out=identity; return true;
-failed:;
     const char *cause=mec_error(); *out=identity;
     /* Once hardware was touched, an incomplete entry must not resume a core
      * with partially restored configuration. Ordinary ID rejection is read-only. */
     if (core_saved) faulted=true;
     (void)mec_close(); error_text=cause; return false;
 }
+
 void mec_tick(void) {
     if (active && time_us_64()-touched>30000000) (void)mec_close();
 }

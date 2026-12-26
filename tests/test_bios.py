@@ -89,6 +89,19 @@ class BiosTests(unittest.TestCase):
         self.assertTrue(any(n.name == "ExampleDriver" for n in tree.descendants(regions["BIOS"].id)))
         self.assertTrue(any(n.name.startswith("Unmapped data") for n in tree.nodes))
 
+    def test_truncated_intel_ranges_match_between_the_tree_and_exports(self):
+        data = intel_image()[:3 * 4096 + 37]
+        tree = self.parse(data)
+        raw = {n.name: n for n in tree.nodes if n.kind == "Flash region"}
+        exports = {tree.nodes[i].name: tree.nodes[i] for i in tree.regions}
+        self.assertEqual(raw["Intel ME"].span, exports["Intel ME / CSME"].span)
+        self.assertEqual(raw["BIOS"].span, exports["BIOS"].span)
+        self.assertEqual(read_span(self.cache, exports["BIOS"].span), data[2 * 4096:])
+        self.assertIn("incomplete", exports["BIOS"].kind)
+        self.assertNotIn("EC", raw)
+        self.assertNotIn("EC", exports)
+        self.assertTrue(any("Region 8 lies outside" in warning for warning in tree.warnings))
+
     def test_multiple_volumes_after_unknown_prefix_and_between_gaps(self):
         first = volume([firmware_file([section(b"one")])])
         second = volume([firmware_file([section(b"two")])])

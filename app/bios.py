@@ -26,6 +26,12 @@ class Span:
 
 
 @dataclass
+class Buffer:
+    data: bytes
+    span: Span
+
+
+@dataclass
 class Node:
     id: int
     parent: int | None

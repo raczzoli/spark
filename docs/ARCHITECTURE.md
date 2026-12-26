@@ -34,8 +34,16 @@ IT8xxx retains revision-based selection. Host and firmware ranges extend to
   Its cleanup sends the existing `RELEASE` command before closing USB, unless
   a timeout has made the connection unsynchronized. ENE command encoding remains
   in `app/ene.py`, using the same EC adapter and cleanup.
-- `app/ec.py`: ITE operations and compatibility paths for older Pico firmware.
-- `app/geometry.py`: common supported capacities and page geometry.
+- `app/ec.py` selects ITE programming commands. Both the pre-erase status
+  message and the writer use `fast_block_size` to prefer 256-byte transfers
+  over 64-byte transfers when supported. Register-level fallback sequences
+  stay separate because their first word and status polling differ.
+- `app/geometry.py` defines the ITE capacities and page geometry used for
+  programming. BIOS detection can recognize smaller components too.
+- `app/page_flash.py` handles 256-byte reads, writes and verification for MEC
+  and NPCX. Drivers supply the command prefix, address width, sector size,
+  identity, range checks and write protection rules. MEC1503 overrides page
+  reads and erase to respect the detected image boundaries.
 - `app/npcx.py`, `app/npcx_models.py`: NPCX SWD profiles, detected flash capacity,
   protection gates and full-image operations. `firmware/swd.c` implements SW-DP/
   AHB-AP; `firmware/npcx.c` performs FIU transactions without loading target RAM.
@@ -61,8 +69,9 @@ IT8xxx retains revision-based selection. Host and firmware ranges extend to
 - `app/pd.py`: TI 4CC host-interface discovery, identity, external SPI read,
   erase, programming and full readback verification. It selects native Pico
   mailbox commands or the generic I2C transport without a silicon-ID allowlist.
-- `app/pd_operations.py`: PD workers using the shared operation controller;
-  identity is checked again before each operation.
+- `app/pd_operations.py` checks the input file before opening USB. The worker
+  rechecks identity and the CCG range before changing flash. It finishes the
+  device protocol and closes the transport before reporting success.
 - `app/pd_i2c.py`: plain 8/16-bit register transport, without TI length framing.
 - `app/pd_ccg.py`: CCG HPI firmware-region read/erase/write, controller-reported
   bootloader boundary, bootloader entry and bounded device-event polling.
@@ -119,6 +128,27 @@ previously interrupted target command. Failure identifies the port and reports
 startup/busy/incompatible firmware as possibilities rather than asserting that
 a previous command is still running.
 
+## BIOS analysis and export
+
+1. `app/bios_parser.py` adapts parser objects into a tree. `Span` in
+   `app/bios.py` describes a range in the file cache. Only spans with a
+   `source_offset` can be traced directly to the original input bytes.
+2. `app/bios_regions.py` contains format detectors. For a new format, check
+   its bounds and return the evidence with each candidate. The parser and
+   the export list both read Intel ranges through `intel_region_table`.
+3. `RegionScan` in `app/bios_scan.py` walks nested packages, selects
+   candidates and publishes the visible regions. Controller images and
+   container records have separate paths because records can contain
+   further images. Preserve the parent bounds when decoding a package.
+4. `app/bios_programming.py` checks whether a component is a complete image
+   for programming. Export revalidates the bytes and any required enclosing
+   record. Keep the original component available even if this check fails.
+
+Use generated examples from `tests/bios_fixtures.py` and
+`tests/bios_container_fixtures.py` in tests and packaged-worker checks.
+For local samples, `devtools/bios_corpus.py` can compare two runs with
+`--compare-tag` and verify exports with `--verify-exports --verify-programming`.
+
 ## Firmware
 
 - `main.c`, `line_reader.h`: USB input loop; discard an oversized command through
@@ -133,8 +163,10 @@ a previous command is still running.
   4CC task with bounded register lengths, idle/completion polling and I2C errors;
   `PDREAD` groups 16-byte `FLrd` tasks into reads of up to 256 bytes. Erase and
   programming commands are never replayed after an unknown USB outcome.
-- `device_runtime.c` runs the active session timer and handles release and
-  end-of-session cleanup.
+- `device_runtime.c` runs the active session timer. Both cleanup paths attempt
+  to close every JTAG and SWD engine, including after an earlier close failed.
+- `mec.c` checks identity and ownership, halts the target and opens either
+  the SAF portal or QMSPI. Entry failures share the same restoration path.
 - `i2c_bus.c`: protocol-independent open-drain GPIO/I²C, bounded clock stretching
   and transaction deadlines. It has no ITE register state.
 - `ite_bus.c`: ITE write adapter and selected-register tracking, including cursor
@@ -167,8 +199,10 @@ erase geometry; the existing SWD defaults are unchanged. The GUI selects a
 fixed 256 KiB profile and exposes four JTAG GPIOs plus optional nTRST.
 
 `python -m unittest discover -s tests -v` runs host tests and compiles actual C
-flash/session/parser code against a recording bus. Install `requirements-test.txt`
-on Windows or provide a native C compiler. No test opens a real serial port.
+flash/session/parser code against a recording bus. `tests/native_build.py` selects
+the compiler and flags. Each suite names its harness and production C files.
+Install `requirements-test.txt` on Windows or provide a native C compiler.
+No test opens a real serial port.
 
 `tests/fixtures/ite_flash_traces.json` records 18 command traces produced by the
 pre-refactor C functions: legacy AAI 64/256, newer AAI 64/256, page program 64 and

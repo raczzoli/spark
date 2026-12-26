@@ -1,4 +1,4 @@
-Spark - EC Programmer + PD Controller + BIOS Utils 0.10.0 / f103818ae5db
+Spark - EC Programmer + PD Controller + BIOS Utils 0.10.0 / fc5747047922
 
 Automated tests passed. See docs/ENE.md for protocol details.
 Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.

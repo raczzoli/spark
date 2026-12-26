@@ -14,6 +14,9 @@ and test reports from the application package.
 
 Output is updated directly in **release/app/** and **release/pico-firmwares/**.
 The Windows application is **Spark.exe**, built from **Spark.spec**.
+Edit `devtools/release_readme.txt` to change the instructions packaged as
+`release/README.txt`. The builder inserts the version and build ID and
+regenerates the checksums after packaging.
 No candidate folders are created. Close the GUI before replacing its executable.
 The build manifest records the source ID and dependencies. Record hardware
 results and automated test results in release notes.

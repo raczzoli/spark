@@ -1,27 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Run the actual PD firmware parser and mailbox executor against a recording bus."""
-import importlib.util
-import os
-from pathlib import Path
-import shutil
 import subprocess
-import sys
-import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+from tests.native_build import build_native
 
 
 class PDFirmwareTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        compiler = [sys.executable, "-m", "ziglang", "cc"] if importlib.util.find_spec("ziglang") else [os.environ.get("CC") or shutil.which("cc") or "gcc"]
-        cls.temp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.exe = Path(cls.temp.name) / "pd-native.exe"
-        subprocess.run(compiler + ["-std=c11", "-Wall", "-Wextra", "-Werror", "-Itests/native", "-Ifirmware",
-                       "tests/native/pd_harness.c", "firmware/pd_commands.c", "firmware/usb_output.c", "-o", str(cls.exe)],
-                       cwd=ROOT, check=True, capture_output=True, text=True, timeout=180)
+        cls.exe = build_native(cls, "tests/native/pd_harness.c", "firmware/pd_commands.c",
+                               "firmware/usb_output.c")
 
     def run_c(self, command, fault=""):
         return subprocess.check_output([str(self.exe), command, fault], text=True, timeout=10).splitlines()

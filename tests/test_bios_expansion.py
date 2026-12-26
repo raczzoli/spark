@@ -14,23 +14,8 @@ from app.bios_parser import analyze
 from app.bios_programming import inspect_image
 from app.bios_regions import ite_images
 from tests.bios_container_fixtures import ami_layout_image, ami_package
-from tests.bios_fixtures import (ccg_update_payload, ene_banked_image, fdm_image, iflash_image,
-                                ite_image, nds32_image)
-from tests.test_bios_programming import ccg_flash
-
-
-def compal_image(ec, page=3):
-    from app.bios_compal import MAGIC, ENTRY
-    fan_page = page + (len(ec) + 4095) // 4096
-    data = bytearray(b'\xff' * ((fan_page + 1) * 4096))
-    data[:16] = MAGIC
-    data[16:18] = b'\0\1'
-    struct.pack_into('<BBH', data, 18, 2, 2, fan_page + 1)
-    data[256:272] = ENTRY.pack(b'ECBIN', 3, 255, 1, page, len(ec) // 1024)
-    data[272:288] = ENTRY.pack(b'ECFAN', 1, 255, 2, fan_page, 1)
-    data[page * 4096:page * 4096 + len(ec)] = ec
-    data[fan_page * 4096:fan_page * 4096 + 1024] = b'T' * 1024
-    return bytes(data)
+from tests.bios_fixtures import (ccg_flash, ccg_update_payload, ene_banked_image, fdm_image, iflash_image,
+                                compal_image, ite_image, nds32_image)
 
 
 class ExpansionTests(unittest.TestCase):
