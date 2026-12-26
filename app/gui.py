@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 R89 Repairs and contributors
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Spark: EC and PD programming and battery diagnostics in one application."""
+"""Spark: EC and PD programming and local BIOS tools."""
 
 import sys
 import time
@@ -23,7 +23,6 @@ from .mec1663 import validate_jtag_pins
 from .wiring_diagram import WiringDiagram
 from .style import STYLESHEET
 from .gui_layout import build_layout, InterfaceBar, WorkspaceTabs
-from .battery_gui import BatteryPage
 from .pd_gui import PDPage
 from .bios_gui import BiosUtilsPage
 from .interface import InterfaceState, InterfaceDiscovery
@@ -68,7 +67,8 @@ class Window(SparkWindow):
         self.connected_protocol = None
         self._manual_flash_size_kib = 0
         self.keepalive = QTimer(self)
-        self.keepalive.setInterval(5000)
+        # Refresh halfway through the Pico's 30-second ITE debug hold.
+        self.keepalive.setInterval(15_000)
         self.keepalive.timeout.connect(self.refresh_debug_hold)
 
         self.port = InterfaceState(self)
@@ -82,9 +82,6 @@ class Window(SparkWindow):
         self.workspaces.addTab(self.pd, "PD Controller")
         self.bios = BiosUtilsPage()
         self.workspaces.addTab(self.bios, "BIOS Utils")
-        self.battery = BatteryPage(self.controller, self.settings, self.interface_bar)
-        self.battery.state_changed.connect(self.update_buttons)
-        self.workspaces.addTab(self.battery, "Battery Analyzer")
         self.setCentralWidget(self.workspaces)
         self.workspaces.currentChanged.connect(self.on_workspace_changed)
 
@@ -98,8 +95,7 @@ class Window(SparkWindow):
         self.flash_size.valueChanged.connect(self.on_flash_size_changed)
         self.discovery = InterfaceDiscovery(
             self.port, self.controller, self.settings,
-            lambda: self._pending_operation is None
-            and not self._close_when_idle and not self.battery.monitoring, self)
+            lambda: self._pending_operation is None and not self._close_when_idle, self)
         self.discovery.stopped.connect(self.on_discovery_stopped)
         self.on_manufacturer_changed()
         self.note("Select a target and connect to the EC.")
@@ -121,7 +117,7 @@ class Window(SparkWindow):
 
     def show_update_notice(self):
         if (self._pending_update is None or self._close_when_idle or not self.isVisible()
-                or self.controller.busy or self.battery.monitoring
+                or self.controller.busy
                 or self._pending_operation is not None or QApplication.activeModalWidget() is not None):
             return
         update, self._pending_update = self._pending_update, None
@@ -165,19 +161,17 @@ class Window(SparkWindow):
             self.settings.setValue("interface/serial", self.port.device.usb.serial)
         self.reset_identity()
         self.pd.port_changed()
-        self.battery.port_changed()
 
     def update_buttons(self):
-        idle = not self.controller.busy
-        background_read = self.battery.live_read_in_progress()
-        ui_ready = idle or background_read
+        ui_ready = (not self.controller.blocks_ui and self._pending_operation is None
+                    and not self._close_when_idle)
         if hasattr(self, "workspaces"):
             self.workspaces.tabBar().setEnabled(ui_ready)
             for index in range(self.workspaces.count()):
                 self.workspaces.setTabEnabled(index, (self.pending_read is None or index == 0)
                                               and (self.pd.pending_read is None or index == 1))
             self.pd.update_controls()
-        config_enabled = ui_ready and self.pending_read is None and self._pending_operation is None
+        config_enabled = ui_ready and self.pending_read is None
         port_selected = self.port.currentData() is not None
         profile = self.model.currentData()
         for control in (self.manufacturer, self.sda, self.scl, self.jtms, self.jtck, self.jtdi, self.jtdo, self.jtrst):
@@ -186,24 +180,22 @@ class Window(SparkWindow):
                               self.manufacturer.currentText() in FAMILIES_BY_MANUFACTURER)
         self.flash_size.setEnabled(config_enabled and profile is not None and
                                    profile.fixed_flash_size is None and not profile.detected_flash_size)
-        self.detect.setEnabled(config_enabled and port_selected and profile is not None)
-        self.read.setEnabled(idle and self.pending_read is None and (port_selected and profile is not None and
-                              profile.read_protocol and self.connected_identity is not None and
-                              self.flash_size_bytes() in profile.flash_sizes))
-        destructive_ready = (idle and self.pending_read is None and port_selected and
-                             profile is not None and profile.read_protocol and
-                             self.connected_identity is not None and
-                             self.connected_protocol is not None and
-                             getattr(self.connected_protocol, "writable", True) and
-                             self.flash_size_bytes() in profile.flash_sizes)
+        target_ready = (config_enabled and port_selected and profile is not None and
+                        getattr(self.controller.worker, "action", None) != "interface_probe")
+        read_ready = (target_ready and profile.read_protocol and self.connected_identity is not None
+                      and self.flash_size_bytes() in profile.flash_sizes)
+        self.detect.setEnabled(target_ready)
+        self.read.setEnabled(read_ready)
+        destructive_ready = (read_ready and self.connected_protocol is not None and
+                             getattr(self.connected_protocol, "writable", True))
         self.write.setEnabled(destructive_ready)
         self.erase.setEnabled(destructive_ready)
         pending = self.pending_read is not None
         self.result_actions.setVisible(pending or self.saved_path is not None)
         self.save_read_button.setVisible(pending)
         self.discard_read_button.setVisible(pending)
-        self.save_read_button.setEnabled(idle)
-        self.discard_read_button.setEnabled(idle)
+        self.save_read_button.setEnabled(ui_ready)
+        self.discard_read_button.setEnabled(ui_ready)
         self.open_folder_button.setVisible(not pending and self.saved_path is not None)
         if self._operation_active:
             hint = "Operation in progress"
@@ -355,7 +347,7 @@ class Window(SparkWindow):
                 self.note(f"Could not open folder: {self.saved_path.parent}")
 
     def discard_read(self):
-        if self.pending_read is None or self.controller.busy:
+        if self.pending_read is None or self.controller.blocks_ui:
             return
         if QMessageBox.question(self, "Discard unsaved read", "Discard the read held in memory?",
                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -368,6 +360,7 @@ class Window(SparkWindow):
 
     def reset_identity(self):
         self.keepalive.stop()
+        self._pending_operation = None
         self.connected_identity = None
         self.connected_protocol = None
         if not self._operation_active and self.status.text() == "EC connected":
@@ -519,12 +512,10 @@ class Window(SparkWindow):
         return self.sda.value(), self.scl.value()
 
     def start(self, action, image_path=None, confirmed=False):
-        if self.controller.busy:
-            if (action == "connect" and self.workspaces.currentIndex() == 0 and
-                    self.battery.live_read_in_progress() and self.model.currentData() is not None and
-                    self.port.currentData() is not None and self.pending_read is None):
-                self._pending_operation = (action, image_path)
-                self.battery.stop_monitor()
+        if self._pending_operation is not None or (self._close_when_idle and action != "disconnect"):
+            return
+        if self.controller.busy and (action == "keepalive" or
+                                     getattr(self.controller.worker, "action", None) != "keepalive"):
             return
         if self.workspaces.currentIndex() != 0 and action != "disconnect":
             return
@@ -534,8 +525,6 @@ class Window(SparkWindow):
         profile = self.model.currentData()
         if not profile or not self.port.currentData():
             return
-        if action in ("connect", "read", "write", "erase"):
-            self.battery.stop_monitor()
         if profile.transport in ("ite", "npcx_swd", "mec_swd", "mec_jtag"):
             try:
                 validator = (validate_jtag_pins if profile.transport == "mec_jtag" else
@@ -600,13 +589,15 @@ class Window(SparkWindow):
                                     QMessageBox.StandardButton.No,
                                     QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
                 return
-            # Native dialogs process Qt events. A keepalive may have acquired
-            # USB while the user selected/confirmed the image. Queue behind it.
-            if self.controller.busy:
-                self._pending_operation = (action, image_path)
-                return
             if self.connected_identity is None:
                 return
+        # Keepalive can own USB at click time or start inside a native dialog.
+        # Only queue after file selection and explicit destructive confirmation.
+        if self.controller.busy:
+            if getattr(self.controller.worker, "action", None) == "keepalive":
+                self._pending_operation = (action, image_path)
+                self.update_buttons()
+            return
         if action not in ("keepalive", "disconnect"):
             self.begin_operation(action)
             self.note("Connecting to EC..." if action == "connect" else "Checking the EC session...")
@@ -633,7 +624,7 @@ class Window(SparkWindow):
         self.power_prompt = QMessageBox(
             QMessageBox.Icon.Information,
             "Power cycle the EC",
-            "Disconnect the main battery if it is connected. "
+            "Disconnect the laptop's internal power pack if it is connected. "
             "Pico is ready. If the laptop adapter is plugged in, unplug it for "
             "5 seconds, then reconnect it. If it is already unplugged, connect it now. "
             "Keep Pico and the EC wires connected. "
@@ -761,13 +752,12 @@ class Window(SparkWindow):
         self.reset_identity()
 
     def refresh_debug_hold(self):
-        if (self.workspaces.currentIndex() != 0 or self.controller.busy or self.battery.monitoring or self.connected_identity is None or
-                self.manufacturer.currentText() in ("ENE", "Nuvoton")):
+        if (self.workspaces.currentIndex() != 0 or self.controller.busy or self.connected_identity is None
+                or self.manufacturer.currentText() != "ITE"):
             return
         self.start("keepalive")
 
     def on_workspace_changed(self, index):
-        self.battery.stop_monitor()
         if index != 0:
             self.keepalive.stop()
             if self.connected_identity is not None:
@@ -775,23 +765,22 @@ class Window(SparkWindow):
         self.update_buttons()
 
     def on_thread_finished(self):
-        self.update_buttons()
         if self._close_when_idle:
             self._pending_operation = None
+            self._close_when_idle = False
             self.close()
         elif self._pending_operation is not None:
             action, image_path = self._pending_operation
             self._pending_operation = None
             self.start(action, image_path, confirmed=True)
+        self.update_buttons()
 
     def closeEvent(self, event):
-        self.battery.stop_monitor()
         if self.controller.busy:
-            if (self.controller.worker.action in ("keepalive", "disconnect", "interface_probe") or
-                    self.controller.worker.action.startswith("battery_")):
+            if self.controller.worker.action in ("keepalive", "disconnect", "interface_probe"):
                 self._close_when_idle = True
-                self.keepalive.stop()
-                self.discovery.stop()
+                self._pending_operation = None
+                self.update_buttons()
             else:
                 QMessageBox.information(self, "Operation in progress", "Wait for it to finish.")
             event.ignore()

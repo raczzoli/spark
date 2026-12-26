@@ -1,7 +1,7 @@
 # BIOS Extractor
 
-**BIOS Utils** sits before **Battery Analyzer**. Its left menu initially contains
-**BIOS Extractor**; the right side lists identified major firmware regions.
+Open **BIOS Utils** and select **BIOS Extractor** in the left menu.
+The right pane lists the major firmware regions Spark identifies.
 Browse to a BIOS image or drop one onto the page. No Pico connection is needed.
 
 - Results use names such as **BIOS**, **EC**, **USB-PD**, **Intel ME / CSME**,

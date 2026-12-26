@@ -73,9 +73,9 @@ class NativeMec1663Tests(unittest.TestCase):
 
     def test_usb_tagging_parsing_and_engine_isolation(self):
         commands = ("@12345678 MEC16CHECK", "REGREAD 00", "MECOPEN MEC1527 3 2 0 0 0", "NPCXOPEN NPCX997KAABX 3 2",
-                    "ENEOPEN KB9052", "SMBOPEN 7 9 1 5", "PDREAD 38 0 16", "MEC16WRITE 000000 XYZ",
+                    "ENEOPEN KB9052", "PDREAD 38 0 16", "MEC16WRITE 000000 XYZ",
                     "MEC16ERASE 000000 trailing", "MEC16OPEN 3 2 3 5 -1", "RELEASE", "REGREAD 00")
-        self.assertEqual(self.run_c("mec", "parser", *commands), ["@12345678 MEC16CHECK OK", *["ERR MEC16_ACTIVE"]*6,
+        self.assertEqual(self.run_c("mec", "parser", *commands), ["@12345678 MEC16CHECK OK", *["ERR MEC16_ACTIVE"]*5,
                         *["ERR MEC16_ARGUMENT"]*3, "OK", "ITE_DISPATCH"])
         for close in ("MEC16CLOSE", "RELEASE", "ENDSESSION"):
             lines = self.run_c("mec", "parser", close, "MEC16OPEN 3 2 4 5 -1", "MEC16CHECK")

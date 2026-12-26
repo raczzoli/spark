@@ -9,7 +9,6 @@
 #include "usb_commands.h"
 #include "usb_output.h"
 #include "version.h"
-#include "smbus.h"
 #include "npcx.h"
 #include "mec.h"
 #include "swd.h"
@@ -33,10 +32,6 @@ static void dispatch(char *cmd) {
     }
     if (npcx_active() && strncmp(cmd,"NPCX",4) && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
         usb_puts("ERR NPCX_ACTIVE"); return;
-    }
-    if (smb_command(cmd)) return;
-    if (smb_active() && strcmp(cmd,"ENDSESSION") && strcmp(cmd,"RELEASE")) {
-        usb_puts("ERR SMB_ACTIVE");return;
     }
     if (!ec_command(cmd)) usb_puts("ERR COMMAND");
 }

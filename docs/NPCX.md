@@ -23,7 +23,7 @@ Capability: `NPCX_SWD1`. Commands also accept the existing `@XXXXXXXX` framing.
 
 `SOC` is vendor, generation and device bytes from MSWC registers 20/1C/22.
 It is a hardware tuple, not proof of the text printed on the package.
-`RELEASE` and `ENDSESSION` close NPCX too. ITE/ENE/PD/SMBus commands are blocked
+`RELEASE` and `ENDSESSION` close NPCX too. ITE/ENE/PD commands are blocked
 while NPCX owns the pins. Opening NPCX first ends the previous EC session.
 Metadata commands HELLO/CAPS/INFO/SYNC remain available.
 

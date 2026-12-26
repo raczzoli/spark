@@ -1,49 +1,43 @@
 # Spark
 
-**EC Programmer + PD Controller + BIOS Utils + Battery Analyzer. One Windows application.**
+**EC Programmer · PD Controller · BIOS Utils**
 
-Spark combines laptop EC programming, PD controller flash access and SMBus smart
-battery diagnostics through the same USB interface and combined Pico firmware.
-The separate **BIOS Utils** workspace provides local firmware-file tools without
-a connected Pico. Choose the workspace for the task; device operations have
-their own wiring and controls.
+Spark is a portable Windows application for programming laptop embedded controllers
+and USB Power Delivery controllers with a Pico. BIOS Utils works with local files
+without a connected board.
 
-![Spark connections: ITE EC and PD Controller use GP3 for SDA and GP2 for SCL; Battery Analyzer uses GP7 for DATA and GP9 for CLOCK. All use common ground. Battery B+ stays disconnected from Pico.](docs/images/spark-connections.svg)
+[Download Spark 0.10.0](https://github.com/raczzoli/spark/releases/tag/v0.10.0) ·
+[Choose Pico firmware](docs/BOARD_FIRMWARES.md) · [EC wiring guide](docs/HARDWARE.md) ·
+[BIOS Extractor guide](docs/BIOS_EXTRACTOR.md)
 
-| EC Programmer | PD Controller | Battery Analyzer |
-| --- | --- | --- |
-| Identify supported ITE, ENE, Microchip MEC and Nuvoton NPCX controllers | TI, Infineon/Cypress and STMicroelectronics PD controllers | Read standard SBS battery information |
-| Read, erase and write supported EC flash | Read, erase and write external SPI, CCG firmware regions or ST configuration NVM | View voltage, current, temperature, charge and capacities |
-| Verify the complete written image | Verify the complete written image and erased contents | Plot live readings and save PDF, CSV or JSON reports |
-| Model-specific ENE wiring diagrams | Model selection, configurable GPIOs and automatic host-address discovery | Search connector references and see their Pico connections |
-| Stage progress, saved backups and operation log | Stage progress, saved backups and operation log | Controller status and cell voltages where supported |
+| Workspace | What you can do |
+| --- | --- |
+| EC Programmer | Identify supported ITE, ENE, Microchip MEC and Nuvoton NPCX controllers. Read, write, erase and verify EC firmware. |
+| PD Controller | Read, write, erase and verify TI external SPI flash, Infineon/Cypress CCG firmware regions and ST configuration memory. |
+| BIOS Utils | Inspect BIOS files, download individual regions, export a ZIP and rebuild supported images from a matching chip dump. |
 
-[Download Spark 0.9.0](https://github.com/raczzoli/spark/releases/tag/v0.9.0) · [Choose Pico firmware](docs/BOARD_FIRMWARES.md) ·
-[EC wiring guide](docs/HARDWARE.md) · [Battery guide](docs/BATTERIES.md)
+In **0.10.0**, Spark checks an idle ITE session every 15 seconds. The controls
+stay available during the check. If you request an operation, Spark waits for the
+check to release the USB port. Write and Erase still require confirmation.
 
-Version 0.9.0 adds **BIOS Utils / BIOS Extractor**, with visible downloads for each
-region and ZIP export. Spark remains portable; Pico firmware is unchanged.
-
-Version 0.8.0 added **MEC1503** with automatic EC image detection and
-**MEC1663** with a fixed 256 KiB ARC/JTAG profile. Both provide Read, Write,
-Erase and verification in the same Pico firmware. No laptop model, flash
-offset or external programming utility is required.
+![Default ITE EC and TI PD wiring with GP3 for SDA, GP2 for SCL and common ground.](docs/images/spark-connections.svg)
 
 ## Get started
 
-1. Download and extract the repository using **Code > Download ZIP**.
-2. Run **[release/app/Spark.exe](release/app/Spark.exe)**. No Python installation is needed.
-3. Hold **BOOTSEL** while connecting Pico, then copy the UF2 matching the exact
-   board from **[release/pico-firmwares](release/pico-firmwares)** to its USB drive.
+1. Download and extract [Spark-v0.10.0.zip](https://github.com/raczzoli/spark/releases/download/v0.10.0/Spark-v0.10.0.zip).
+   Run `app/Spark.exe`. No Python installation is needed.
+2. Choose **BIOS Utils** to work offline. For **EC Programmer** or **PD Controller**,
+   prepare the Pico using the following steps.
+3. Hold **BOOTSEL** while connecting Pico, then copy the UF2 for your exact
+   board from [pico-firmwares](release/pico-firmwares) to its USB drive.
 4. Reconnect normally and wait for **Interface: COMx — Pico… | Connected**.
    Spark detects the interface at startup and when it is plugged in.
-5. Choose **EC Programmer**, **PD Controller**, **BIOS Utils** or **Battery Analyzer**.
-   BIOS Utils works without hardware; the other tools use the wiring below.
+5. Select the workspace and target model. Follow the wiring instructions for the
+   selected controller.
 
-The same supplied UF2 supports all three tools; changing workspaces does not require
-reflashing Pico. Use one target at a time and disconnect power before changing
-the wiring. Use the GPIO numbers shown in Spark rather than a board's printed
-I²C function labels. GPIO signals use **3.3 V logic**.
+EC Programmer and PD Controller share the same board firmware. Use one target
+at a time and disconnect power before changing the wiring. Use the GPIO numbers
+shown in Spark. GPIO signals use **3.3 V logic**.
 
 The current application and all ten firmware variants are included in
 **[release/](release)**. [GitHub Releases](https://github.com/raczzoli/spark/releases)
@@ -54,7 +48,7 @@ stable version has a downloadable package, **Download ZIP** opens that archive
 in your browser; **Later** dismisses the notice until the next launch. Close
 Spark when ready, extract the new archive and run its `Spark.exe`. Updates do
 not replace the running application or flash Pico automatically. The notice
-waits until device operations and battery monitoring have stopped. Offline
+waits for device operations to finish. Offline
 startup, network errors and GitHub rate limits do not block the application.
 
 ## BIOS Utils
@@ -389,159 +383,6 @@ discarded before switching tools. Internal ROM extraction and RAM patch loading
 are not provided. See [PD protocols and memory regions](docs/PD.md) for source
 documentation and operation boundaries.
 
-## Battery Analyzer
-
-### Connect a smart battery
-
-1. Open **Battery Analyzer** and type the battery model or part number in the
-   searchable **Battery** selector.
-2. Choose the matching connector reference. Spark shows every listed contact,
-   the connector orientation and which contacts connect to Pico. Unknown
-   contacts remain marked **?**.
-3. Confirm the connector view and connect the identified signals:
-
-| Battery signal | Pico default |
-| --- | --- |
-| **DATA / D / SDA** | **GP7** |
-| **CLOCK / C / SCL** | **GP9** |
-| **B− / GND** | **GND** |
-| **B+** | **Leave disconnected from Pico** |
-| Present, temperature or other contacts | Follow that exact model's reference |
-
-The battery's connector positions vary by model. The table maps **signals to
-GPIOs**, not connector pin numbers. Present/enable contacts are linked to ground
-only when documented for that exact reference. GPIOs can be changed under
-**Controller > Advanced**.
-
-Pico is the communication interface; it does not charge or discharge the pack.
-Use suitable pull-ups to **3.3 V**, short leads and the confirmed connector
-pinout. The [battery connection guide](docs/BATTERIES.md#connect-and-read) covers
-the electrical setup and interpreting missing readings.
-
-### Read and diagnose
-
-Click **Read battery**, then choose a section:
-
-| Section | What it shows |
-| --- | --- |
-| **General info** | Identity, voltage, charge, capacities, temperature and cycles where reported; operational status and individual cells when supported |
-| **Measurements** | Voltage, current, temperature and charge graphs; **Live readings** and **Stop** |
-| **Controller** | Detected controller, available protection/cell checks and supported service operations; connection settings and raw data under **Advanced** |
-
-**Save report** exports PDF, JSON or CSV after a read. Live capture updates every
-three seconds and stops when you change a main or battery tab. The voltage graph
-follows the displayed values with **2 V below the minimum and 2 V above the maximum**.
-
-The catalog contains **3,840 entries**: **129 connector references** and **3,711
-model/part-number identities without a pinout**, with **7,824 distinct searchable
-codes** after normalizing punctuation. **103** references identify DATA, CLOCK
-and GND; some pinouts remain partial. Models without wiring show **Pinout unavailable**
-and no invented contacts or GPIO assignments. A catalog entry does not guarantee
-controller-specific diagnostics or unlock support. A battery
-absent from the catalog can still be read if it supports SBS and its wiring is
-independently confirmed.
-
-The compact brand selector includes the 31 brands observed in NLBA 5.2.4 and
-other catalog manufacturers, including brands with no imported models yet.
-It filters the model dropdown and alias search; All brands searches the entire catalog.
-
-### Unlock and controller access
-
-**Battery lockout and Seal/Unseal are separate states.** Standard SBS readings
-do not provide a universal unlock command.
-
-| Controller profile | Current support |
-| --- | --- |
-| Standard SBS | Basic measurements and battery information; no controller-specific unlock |
-| LGC AC14B8K, ID `4555`, firmware `0003` | Verified read-only diagnostics, operational status and cell voltages; no unlock implementation |
-| Asus C41N1906-1, live identity `AS1GWDF3KC / FX50658`, ID `4556`, firmware `0008` | Automatic identification, protection status and four cell voltages; latch recovery and service access are not implemented |
-| TI bq40z50-R3, ID `4500`, firmware `03xx` | Seal/Unseal/Full access and PF recovery using the battery's keys when required |
-
-**Unlock battery** is available only for a supported, confirmed PF lockout.
-The **Locked** display also covers active safety protections that block battery
-operation. Reports retain the exact protection state, cause and raw registers;
-the shared label does not enable an unsupported reset procedure.
-Missing diagnostics stay **Unknown**. See [controller support and recovery
-limits](docs/BATTERIES.md#battery-lockout-and-controller-memory-access) for details.
-
-On 2026-11-16 the connected C41N1906-1 returned device `4556`, firmware
-`45560008000E0003850200`, OperationStatus `00006B81`, SafetyStatus `00000800`
-and PFStatus `00000000`, with verified PEC. The diagnostic compatibility profile
-uses the TI BQ40 status layout: ASCDL indicates a latched discharge short-circuit
-protection, while PF is clear. Cell registers returned 4026/4025/4025/4025 mV.
-These were direct SMBus reads; no reset, key attempt, configuration write,
-charge/discharge test or successful recovery was performed. The existing
-bq40z50-R3 PF reset is not used for this device. Eighty battery/controller/status/UI
-tests passed for this change; UI tests use temporary settings.
-
-Further recovery investigation on 2026-11-16 found a
-[firsthand BQ40Z556 repair case with the same SafetyStatus `00000800`](https://www.laptopu.ro/community/laptop-battery-chip-reset-and-repair/asus-as1gsuc3kc-bq40z556-unlock/paged/2/).
-The owner reports success after Unseal followed by Device Reset `0x0041`;
-this is evidence for a recovery candidate, not verification on C41N1906-1.
-[TI's BQ40Z50 manual](https://www.ti.com/lit/ug/sluua43a/sluua43a.pdf)
-documents the default unseal pair and excludes Device Reset from sealed-mode
-commands. Under the owner's authorization, one default TI unseal pair was
-sent to the connected `4556 / 0008` battery. The controller remained Sealed;
-OperationStatus stayed `00006B81`, SafetyStatus `00000800`, PFStatus `00000000`.
-No retry, full-access attempt, reset, FET forcing or configuration write followed.
-Recovery remains unavailable pending a working pack-specific unseal method and
-validation of the reset procedure. No successful recovery is claimed.
-
-An additional authorized investigation compared the documented
-[BQ40Z50 two-word security protocol](https://www.ti.com/lit/ug/sluua43a/sluua43a.pdf)
-with the different SHA-1/HMAC Unseal protocol in TI's
-[BQ30Z50/55-R1 manual, SLUU852A](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/399/BQ30Z50,55-R1_TechRef.pdf).
-The exact security mechanism of OEM `4556 / 0008` remains unconfirmed.
-A read-only timing proxy (40 cycles, two SBS reads plus a controller status
-query per cycle) averaged 0.2183 seconds per cycle. At that proxy rate, an
-exhaustive 32-bit search would take about 29.7 years; this is not a measured
-key-attempt rate or a firmware speed limit.
-Thirty-one one-bit variations of the documented TI default key pair were
-then physically tried, excluding candidate words below `0x0100` and waiting
-4.2 seconds between pairs. None changed the controller from Sealed;
-OperationStatus, SafetyStatus and PFStatus remained `00006B81`, `00000800`
-and `00000000`. No reset, full-access attempt, FET-forcing or configuration
-write was performed. This small heuristic search neither exhausts the key
-space nor establishes that the OEM firmware uses the two-word protocol.
-
-Twelve further first-word observations (four previously tried prefixes, three
-rounds) all received ACK and returned unchanged ManufacturerData and
-ManufacturerAccess `6B81`. No useful prefix distinction was observed in this
-set. USB timing cannot resolve internal processing or clock stretching, and no
-known correct OEM first word was available as a positive control.
-Further static NLBA analysis also corrected the initial transport-only inference:
-the BQ40Z50 service class calls an HTTP request path and processes its FU reply.
-The earlier serial control bytes do not establish where the complete Unseal
-algorithm or battery key resides. No server request, license operation, additional
-full key-pair attempt or battery reset was performed in this follow-up. No key
-or functioning independent Unseal procedure has been recovered.
-
-On 2026-11-27 a connected Asus B31N1726 was physically identified as
-`AS3GTSD3KB / FX50442 / PYC0`, serial `0x1693`, controller `4556`, firmware
-`4556023100350204750200` (2.31), using GP7/GP9 and verified PEC. Its
-OperationStatus was `00000387`, SafetyStatus and PFStatus were both zero,
-and the three cell readings were 3693/3693/3687 mV. The BQ40-compatible
-status interpretation reported Sealed with both charge and discharge FETs on;
-no protection lockout was observed in those registers. No physical
-charge/discharge test was performed.
-
-Under the owner's explicit authorization, the three candidate pairs recovered
-or corroborated in the supplied EEPROM collection (`0414/3672`, `1627/1936`,
-`2C22/284B`) were each tried once using the documented TI two-word Unseal
-sequence as an OEM compatibility hypothesis. Each pair took about 0.104 s,
-with a 4.2 s wait before each attempt. All six writes were acknowledged, but
-three status polls after each pair and the final snapshot still showed Sealed,
-OperationStatus `00000387`, and zero SafetyStatus/PFStatus. Final SBS words,
-identity strings and cell readings matched the pre-test snapshot. No Full
-Access attempt, reset, PF clear, FET forcing, configuration write or firmware
-operation was performed. COM9 was closed with acknowledged SMBus cleanup.
-This result does not establish the OEM security protocol or a working key for
-`4556 / 0231`; no new application service support is claimed. The two supplied
-B31N1726-style dumps store `AS1GUCD3KB / FX50442 / PYI0`, whereas the connected
-pack reports a different manufacturer and chemistry. The live evidence is
-recorded in `build/B31N1726-unseal-test.json` and in the physical follow-up
-section of `devtools/battery_eeprom_analysis.json`.
-
 ## Supported Pico boards
 
 - **Raspberry Pi:** Pico, Pico W, Pico 2 and Pico 2 W. Header-equipped variants
@@ -550,11 +391,19 @@ section of `devtools/battery_eeprom_analysis.json`.
 - **Seeed Studio:** XIAO RP2040 and XIAO RP2350.
 
 Choose the exact UF2 in the [board-to-firmware map](docs/BOARD_FIRMWARES.md).
-All three workspaces use USB CDC with the standard Windows serial driver. On the
+The EC and PD workspaces use USB CDC with the standard Windows serial driver. On the
 Waveshare RP2350-USB-A, connect the PC through **USB-C**. Board-specific photos
 and printed pin labels do not replace the GPIO mapping for the selected task.
 
 ## Testing and feedback
+
+**Spark 0.10.0** (2026-12-26) passed **507 automated tests** on Windows.
+In an isolated UI simulation, the idle ITE checks ran at 15 and 30 seconds.
+All ten monitored controls stayed enabled during both checks. The tests also
+covered pending commands, USB disconnection and switching workspaces.
+Build `f103818ae5db` passed packaged startup, BIOS extraction and export checks,
+metadata checks for all ten UF2 images and all 31 distribution checksums.
+No physical device tests or firmware uploads were performed for this release.
 
 Release **0.8.2** (2026-12-09): application build `e56f24f6585e` passed
 **488 automated tests**, packaged Windows startup with isolated settings, and
@@ -586,7 +435,7 @@ host transport/session code and associated tests were restored to Spark 0.8.0
 commit `d400cf3`, before the watchdog investigation. The additional Power
 watchdog handling for IT55xx and IT8987, adaptive 32-byte transfers and related
 watchdog/session changes have been removed. The original DBGR entry, watchdog
-handling and fast flash paths are restored. Unrelated battery work is retained.
+handling and fast flash paths are restored.
 Previous watchdog-specific physical measurements apply to the reverted builds,
 not this rollback. No physical EC test or Pico upload was performed for this
 rollback; only COM1 was present.
@@ -613,14 +462,13 @@ metadata. Packaged startup and GUI checks use temporary settings with physical
 USB discovery disabled. NPCX and MEC flash tests use simulated targets.
 Release test counts and checksums are recorded with each GitHub Release.
 
-Report EC, battery or interface results in [GitHub Issues](https://github.com/raczzoli/spark/issues).
-Include the Pico model, application/firmware versions, target model and operation.
-For EC operations, include the log; for batteries, include the diagnostic report
-and controller ID if available. State whether the result is a read, identification
-or a completed programming/recovery operation.
+Report issues in [GitHub Issues](https://github.com/raczzoli/spark/issues).
+For EC or PD operations, include the Pico model, application and firmware
+versions, target model, operation and log. For BIOS Utils, describe the file
+format, expected region and any error message.
 
-See [ENE protocol details](docs/ENE.md) and [battery diagnostics](docs/BATTERIES.md)
-for model-specific behavior and technical references.
+See [ENE protocol details](docs/ENE.md), [ITE flash programming](docs/ITE.md)
+and [PD controller access](docs/PD.md) for technical references.
 
 ## Build from source
 
@@ -651,8 +499,7 @@ see [LICENSE](LICENSE).
 
 ITE implementation draws on Chromium OS EC `iteflash` and the entry waveform
 from `I2C-Pico-USB-ITE-EC-prog`. ENE implementation draws on flashrom and
-Jack O'Neo's extension with contributor reports. Battery connector references
-link their public sources. See [source attribution](docs/THIRD_PARTY.md).
+Jack O'Neo's extension with contributor reports. See [source attribution](docs/THIRD_PARTY.md).
 Bundled libraries retain their own licenses; Qt/PySide6 notices are included
 with the Windows application.
 

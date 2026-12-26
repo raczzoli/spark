@@ -221,7 +221,6 @@ class UpdateNoticeTests(unittest.TestCase):
 
     def tearDown(self):
         self.window.controller.thread = self.window.controller.worker = None
-        self.window.battery.monitoring = False
         self.window._pending_operation = None
         self.window.close()
         self.window.deleteLater()
@@ -259,7 +258,6 @@ class UpdateNoticeTests(unittest.TestCase):
             other.show()
             other.update_checker.available.emit(self.update)
             self.assertIsNotNone(other.update_notice)
-            self.assertIsNone(other.battery.snapshot)
         finally:
             other.close()
             other.deleteLater()
@@ -275,16 +273,12 @@ class UpdateNoticeTests(unittest.TestCase):
         self.assertIsNotNone(self.window.update_notice)
         self.open_url.assert_not_called()
 
-    def test_monitoring_and_confirmation_dialogs_defer_notification(self):
-        self.window.battery.monitoring = True
-        self.window.update_checker.available.emit(self.update)
-        self.assertIsNone(self.window.update_notice)
-        self.window.battery.monitoring = False
+    def test_confirmation_dialogs_defer_notification(self):
         dialog = QDialog(self.window)
         dialog.setWindowModality(Qt.WindowModality.WindowModal)
         dialog.show()
         self.app.processEvents()
-        self.window.show_update_notice()
+        self.window.update_checker.available.emit(self.update)
         self.assertIsNone(self.window.update_notice)
         dialog.close()
         dialog.deleteLater()

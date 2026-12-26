@@ -86,7 +86,7 @@ class InterfaceTests(unittest.TestCase):
 
     def test_probe_sends_only_hello_caps_info_and_closes_without_release(self):
         port = FakePort()
-        port.replies += [b"CAPS INFO TAGGED SMBUS1\n", b"@00000002 INFO VERSION=0.4.0 BUILD=abc BOARD=pico_w\n"]
+        port.replies += [b"CAPS INFO TAGGED PD4CC1\n", b"@00000002 INFO VERSION=0.4.0 BUILD=abc BOARD=pico_w\n"]
         result, failed = [], []
         probe = InterfaceProbe(self.pico)
         probe.finished.connect(lambda action, device: result.append(device))
@@ -149,7 +149,7 @@ class InterfaceTests(unittest.TestCase):
         self.controller.busy = False
         self.controller.idle.emit()
         self.controller.finish()
-        self.controller.busy = True  # EC/battery worker owns the device now.
+        self.controller.busy = True  # EC/PD worker owns the device now.
         self.discovery.update_inventory([])
         self.assertIsNone(self.state.currentData())
         self.discovery.update_inventory([self.pico])

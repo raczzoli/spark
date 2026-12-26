@@ -239,7 +239,7 @@ class PDPage(QScrollArea):
 
     def confirm_capacity(self, *_args):
         model = self.model.currentData()
-        if (model is None or not model.external_spi or self.controller.busy
+        if (model is None or not model.external_spi or self.controller.blocks_ui
                 or self.pending_read is not None):
             return
         text = self.size.currentText().strip()
@@ -255,7 +255,7 @@ class PDPage(QScrollArea):
         self.state_changed.emit()
 
     def update_controls(self):
-        idle = not self.controller.busy
+        idle = not self.controller.blocks_ui
         model = self.model.currentData()
         pins = (self.sda.value(), self.scl.value())
         configured = (self.port.currentData() is not None and pins[0] != pins[1]
@@ -264,9 +264,9 @@ class PDPage(QScrollArea):
         for control in (self.model, self.sda, self.scl):
             control.setEnabled(idle and not pending)
         self.size.setEnabled(idle and not pending and model is not None and model.external_spi)
-        self.connect_button.setEnabled(idle and configured and not pending)
+        self.connect_button.setEnabled(not self.controller.busy and configured and not pending)
         for control in (self.read_button, self.write_button, self.erase_button):
-            control.setEnabled(idle and configured and self.identity is not None
+            control.setEnabled(not self.controller.busy and configured and self.identity is not None
                                and model is not None and model.valid_capacity(self._capacity) and not pending)
         self.results.setVisible(pending or self.saved_path is not None)
         self.save_button.setVisible(pending)

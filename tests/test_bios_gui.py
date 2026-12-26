@@ -58,8 +58,8 @@ class BiosGuiTests(unittest.TestCase):
         self.assertIsNotNone(self.b.tree, self.b.status.text())
 
     def test_tab_order_load_worker_tree_search_and_isolated_settings(self):
-        self.assertEqual([self.w.workspaces.tabText(i) for i in range(4)],
-                         ["EC Programmer", "PD Controller", "BIOS Utils", "Battery Analyzer"])
+        self.assertEqual([self.w.workspaces.tabText(i) for i in range(self.w.workspaces.count())],
+                         ["EC Programmer", "PD Controller", "BIOS Utils"])
         before = self.settings.allKeys()
         self.load()
         self.assertEqual(self.settings.allKeys(), before)

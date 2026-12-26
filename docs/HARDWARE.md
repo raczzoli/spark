@@ -3,8 +3,7 @@
 This guide covers **ITE** in the **EC Programmer** workspace. For ENE, use the
 [model-specific EDI guide](ENE_PINOUTS.md). For Microchip MEC SWD/JTAG or Nuvoton
 NPCX SWD, see the [connection table](BOARD_FIRMWARES.md#connections-by-workspace)
-and the model's section in the [README](../README.md). For a smart battery, use the
-[Battery Analyzer guide](BATTERIES.md); its default CLOCK GPIO is **GP9**.
+and the model's section in the [README](../README.md).
 
 Connect Pico **GND** to the target board ground, Pico **GP3** to EC **SDA**,
 and Pico **GP2** to EC **SCL** for the default GUI configuration. The GPIOs
@@ -37,7 +36,7 @@ not identify a wiring fault.
 3. Wait for the shared **Interface** bar to show Connected. Open **EC Programmer**,
    then select ITE, the EC family, the two GPIO numbers, and **Size**
    (64, 128, 192, 256, 384, 512 or 1024 KiB).
-4. Click **Connect to EC**. If asked, disconnect the main battery if connected,
+4. Click **Connect to EC**. If asked, disconnect the laptop's internal power pack,
    remove external power for about five seconds, then reconnect external power
    while keeping the Pico attached.
 5. **Read** starts at address 0 and saves exactly the selected range. Select

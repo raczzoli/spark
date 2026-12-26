@@ -21,11 +21,6 @@ static unsigned writes, fail_at, timing=5;
 static unsigned releases, ene_closes;
 static bool ene_active;
 #include "ite5_model.h"
-/* This EC regression harness never enters the independent SMBus engine. */
-bool smb_command(char *cmd) { (void)cmd; return false; }
-bool smb_active(void) { return false; }
-void smb_close(void) {}
-void smb_tick(void) {}
 uint64_t time_us_64(void) { return ++now; }
 void sleep_us(uint64_t us) { now+=us; }
 bool write_i2c(uint8_t address,const uint8_t *data,size_t count) {

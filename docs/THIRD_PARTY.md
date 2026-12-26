@@ -59,34 +59,6 @@
   Tests use a generated, public test-only RSA key and synthetic payloads.
   No HP firmware, vendor key or updater is bundled.
 
-- The battery connector catalog contains factual signal assignments, model names
-  and source links from [LötLabor Jena's public battery table](https://loetlabor-jena.de/doku.php?id=projekte:pinout:laptopbatteries:start),
-  [Power Cartel's PackProbe observations and owner reports](https://powercartel.com/projects/packprobe/battery-connection/)
-  and individually reviewed public posts on the
-  [NLBA battery pinout forum](https://www.laptopu.ro/community/laptop-battery-pinout/).
-  Every record links its source; unknown contacts remain unknown. No NLBA software,
-  private database, firmware, photographs or connector artwork is bundled. The
-  connector drawings and host/device SMBus implementation are original code.
-  These community references are not manufacturer verification of every pack.
-- The separate battery brand registry includes the 31 factual brand labels
-  observed in NLBA 5.2.4's visible Battery Pinout selector. Only these names and
-  provenance metadata are bundled; no vendor program code or pinout database
-  is included. Spark also lists manufacturers found in its own model catalog.
-- Additional model/part-number identities come from
-  [Lenovo's Battery Information Finder](https://www.lenovo.com/content/dam/lenovo/site-design/esg-document-library/global/battery-msds/BatteryInformationFinder.xlsx),
-  [HP's Notebook/Tablet battery SDS library](https://h20195.www2.hp.com/v2/library.aspx?doctype=103),
-  [HP's supplier battery-name table](https://h20195.www2.hp.com/v2/getpdf.aspx/c07284208.pdf),
-  [Dell's BYD battery SDS](https://i.dell.com/sites/csdocuments/Legal_Docs/en/BYDSDS20210101.pdf)
-  and the [public Creeson supplier catalog](https://www.laptopu.ro/wp-content/uploads/wpforo/default_attachments/1612006850-laptopS-PINOUT.pdf).
-  Only factual identifiers and source links are bundled from these model lists;
-  no connector wiring is inferred from them. Original spreadsheets/PDFs remain
-  linked source documents rather than redistributed application assets.
-- SBS register definitions follow the
-  [SBS Smart Battery Data Specification 1.1](https://sbs-forum.org/specs/sbdat110.pdf).
-  The TI profile follows the
-  [TI bq40z50-R3 technical reference SLUUBU5A](https://www.ti.com/lit/ug/sluubu5a/sluubu5a.pdf).
-  These documents are linked, not redistributed. See [battery scope](BATTERIES.md).
-
 - The ITE DBGR register and SPI follow-mode sequences in `app/ec.py` and the
   algorithms in `firmware/ite_flash.c` and entry waveform in
   `firmware/ite_dbgr.c` were adapted from the Chromium OS EC

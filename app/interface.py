@@ -86,7 +86,7 @@ class InterfaceProbe(QObject):
         try:
             if not self.candidate.supported_usb:
                 raise TransportError("Unsupported USB identity")
-            # Generic transport closes USB only: no RELEASE, pin setup, EC or SMBus IO.
+            # Generic transport closes USB without touching target pins or sessions.
             with DiscoveryTransport(self.candidate.port, timeout=1) as link:
                 device = parse_identity(self.candidate, link.firmware_info())
             self.finished.emit(self.action, device)

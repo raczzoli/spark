@@ -80,34 +80,35 @@ The worker negotiates required capabilities before erase. Write remains
 erase → program → full verification, without an automatic backup or erased-flash
 scan. Keepalive and disconnect run on the worker thread. Failed operations clear
 the GUI's connected state; a completed read remains available even if cleanup fails.
-Flash operations selected in a file/confirmation dialog wait for any in-flight
-keepalive before acquiring USB.
+Spark checks the ITE debug hold every 15 seconds while the EC workspace is
+active and USB is idle. The firmware expires the hold after 30 seconds without
+renewal. The keepalive and USB identification workers retain exclusive access
+to USB while navigation and configuration remain available. A click during a
+keepalive queues one operation after any required file selection and confirmation.
+The controller starts it after the keepalive thread exits. Losing the session,
+unplugging Pico or closing the window cancels a queued operation.
 
-Spark starts with EC Programmer, PD Controller and Battery Analyzer tabs. A compact
-`InterfaceBar` above their `QTabBar` displays the automatically confirmed USB interface;
-`WorkspaceTabs` composes that bar with a `QStackedWidget` for the pages. The
-window owns discovery, persistence and invalidation for all three tools. `app/interface.py`
-enumerates USB inventory every 800 ms on a separate thread, filtering the SDK CDC
-VID/PIDs for RP2040/RP2350. Identification uses only HELLO/CAPS/INFO through the
-same operation controller as tool IO. Ordinary UART, Bluetooth, BOOTSEL and
-MicroPython devices are not probed. The board model comes from firmware INFO;
-legacy firmware without INFO is labelled without guessing a model. Failed or busy
-ports retry with backoff. A confirmed device is retained while present, with its
-USB serial preferred after reconnecting; if several devices are present, the last
-used serial/port wins, otherwise the first compatible port. Generation checks
-prevent late worker results from restoring a disconnected target session. Finished
-EC/PD backup data and previous battery readings remain available. Inventory monitoring
-continues during tool operations, but metadata probes wait for the controller.
-Shutdown joins inventory and operation lifecycles asynchronously before disposing
-the window. Tool changes do not change the interface. Each tool owns its target settings
-and command adapter, and all use the same controller. Foreground operations
-disable workspace changes; live battery reads keep navigation and configuration
-available. An unsaved EC or PD read prevents switching to another
-workspace. Leaving EC ends its debug session before PD or battery controls become
-available. EC keepalive runs only in the EC workspace.
-Changing either workspace or battery section stops capture; the current battery
-transaction finishes before another operation can acquire USB. Each operation still opens
-and closes its own USB connection.
+Spark opens with EC Programmer, PD Controller and BIOS Utils. The shared
+`InterfaceBar` sits above the tabs in `WorkspaceTabs`. EC and PD share USB
+discovery and the operation controller. BIOS Utils processes local files
+in a separate worker process without accessing Pico.
+
+`app/interface.py` enumerates USB devices every 800 ms on a separate thread.
+It filters the Pico SDK CDC VID/PIDs for RP2040 and RP2350. Identification
+uses HELLO/CAPS/INFO and waits until the controller is idle. Ordinary UART,
+Bluetooth, BOOTSEL and MicroPython devices are excluded. Firmware INFO supplies
+the board model. A legacy device without INFO is labelled accordingly. Failed
+or busy ports retry with backoff.
+
+Spark keeps a confirmed device while it remains present. On reconnect it
+prefers the previous USB serial, then the previous port and finally the first
+compatible port. Generation checks prevent stale results from restoring a lost
+session. Completed EC and PD backups remain available after disconnection.
+Shutdown waits for inventory and operation threads to finish.
+
+Foreground device operations and unsaved reads block workspace changes.
+Leaving EC stops the keepalive timer and ends the session before a PD operation
+can use USB. Each operation opens and closes its own USB connection.
 
 USB startup retries HELLO up to three times on the same serial handle, within
 the original timeout. Partial greeting fragments are accumulated; stale replies
@@ -117,45 +118,6 @@ target commands or leading newline that could complete a
 previously interrupted target command. Failure identifies the port and reports
 startup/busy/incompatible firmware as possibilities rather than asserting that
 a previous command is still running.
-
-`app/battery.py` implements SBS decoding, PEC negotiation and the explicit,
-TI bq40z50-R3 profile. `battery_controllers.py` implements automatic
-diagnostics for verified live SBS identities, independently of connector selection.
-For LGC AC14B8K it confirms DeviceType 4555 against the embedded big-endian
-FirmwareVersion ID and accepts the verified 0003 revision. Diagnostic selectors
-0001/0002/0051/0053/0054 use ManufacturerAccess 0x00 and ManufacturerData 0x23;
-cells are read in position order from 0x3F through 0x3C and checked against pack
-voltage. Failed optional extensions keep their reason; PEC or USB loss invalidates
-the read. Diagnostics never enable the 4555 controller's unimplemented service
-operations. The SBS-only option remains available. `battery_operations.py` owns complete battery
-transactions and closes SMBus before reporting success. `battery_gui.py` and
-`battery_widgets.py` provide wiring guidance, measurements, trend plotting and
-reports. `battery_catalog.py` reads the bundled factual connector references and
-model-only identities. An empty pin list means pinout unavailable: the selector
-and header show that state and clear any previous connector hit targets. Model
-sources never supply guessed pin counts, GPIO assignments or controller profiles.
-Pinout selection never selects a controller or sends a manufacturer command.
-The battery header contains a searchable model combo/Read and a compact
-GPIO-only connector. The shared Interface bar is outside both tool pages and
-remains readable during a worker, pending EC backup or live battery capture.
-General info, Measurements and Controller tabs
-separate overview, live plotting and advanced work. Lock/unlock is contextual;
-missing access/cell data remains unknown. Feedback is fixed outside the tabs,
-without a log panel. Any workspace or battery section change stops live reading;
-returning to Measurements never restarts it automatically.
-Changing the battery reference or connection settings stops future polls; each
-worker captures its reference and configuration revision so a late result remains
-a previous reading and cannot enable controller service with changed settings.
-`battery_status.py` derives operational status from a verified layout, PF/Safety,
-inhibition and FET flags. Memory SEC bits never determine Locked/Unlocked. Missing
-diagnostics remain unknown; temporary protection and disabled output are distinct
-from PF lockout. General info and Controller share this result and PF recovery
-handler. Seal/Unseal remains a separate Advanced operation. The R3
-recovery handler validates identity/PEC, supplied access keys and current faults,
-sends PF-data reset/device reset once, and reports success only after a fresh
-Unlocked result. ID 4555 remains diagnostic-only. Identification methods, connection settings and
-raw tables live in one Advanced disclosure, closed by default. Read battery in the
-shared battery header remains the single read action.
 
 ## Firmware
 
@@ -171,14 +133,8 @@ shared battery header remains the single read action.
   4CC task with bounded register lengths, idle/completion polling and I2C errors;
   `PDREAD` groups 16-byte `FLrd` tasks into reads of up to 256 bytes. Erase and
   programming commands are never replayed after an unknown USB outcome.
-- `device_runtime.c`: the main loop's tool lifecycle boundary, including independent
-  battery idle expiry and release/end-session cleanup.
-- `smbus.c`, `smbus_commands.c`: independent open-drain battery engine and USB
-  commands, advertised as `SMBUS1`. SMBOPEN ends ITE debug hold and closes ENE;
-  EC commands are refused while SMBus is open. Its private pin mapping does not
-  change the EC GPIO selection. SMBus uses bounded clock stretching and PEC;
-  standard blocks have at most 32 bytes, with a 34-byte TI MAC echo extension at
-  register 0x44. No legacy EC bus timing or algorithm is changed.
+- `device_runtime.c` runs the active session timer and handles release and
+  end-of-session cleanup.
 - `i2c_bus.c`: protocol-independent open-drain GPIO/I²C, bounded clock stretching
   and transaction deadlines. It has no ITE register state.
 - `ite_bus.c`: ITE write adapter and selected-register tracking, including cursor
@@ -225,13 +181,6 @@ ITE cursor adapter, separation from generic bus writes, EC lifecycle cleanup and
 ENE command exclusion. Host tests cover shared USB cleanup and exclusive worker
 ownership through thread completion on both success and failure.
 
-Battery tests execute actual SMBus C against scripted slave bits, ACK/NACK,
-CRC errors, invalid block lengths and GPIO faults. They verify open-drain release,
-exact write byte order, the TI block extension, idle expiry and EC exclusion.
-Host tests cover units/scaling, missing values, identity/security gates and cleanup;
-GUI tests cover tab isolation, filtering, all connector positions, plot rendering
-and all three report formats. These tests never access physical USB.
-
 PD tests execute the production C mailbox handler against a scripted I2C target
 and cover discovery, transport framing, flash contents, write verification and
 errors. GUI checks use temporary settings for model selection, manual external
@@ -242,6 +191,3 @@ erase/program operations and commands with unknown USB outcomes are not replayed
 The release builder supports ten board profiles and checks UF2 metadata. A successful
 compile or simulation is not hardware validation. Build output is updated in release/;
 the manifest does not imply that it has been exercised on a physical ITE target.
-SBS reading was separately exercised on an AC14B8K through a RAM-only combined
-firmware build; see [battery validation](BATTERIES.md). No TI access operation
-has been performed on physical battery hardware.

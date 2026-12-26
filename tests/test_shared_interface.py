@@ -9,7 +9,6 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication, QComboBox, QToolButton
 from app.gui import Window
 from app.interface import DetectedInterface, UsbCandidate
-from tests.test_battery import sample
 
 
 class SharedInterfaceTests(unittest.TestCase):
@@ -27,7 +26,6 @@ class SharedInterfaceTests(unittest.TestCase):
         self.w.port.set_device(DetectedInterface(UsbCandidate(port), "pico_w", "0.4.0", "test"))
 
     def tearDown(self):
-        self.w.battery.stop_monitor()
         self.w.connected_identity = None
         self.w.pending_read = None
         self.w.close()
@@ -39,16 +37,16 @@ class SharedInterfaceTests(unittest.TestCase):
         self.connect_pico()
         w.show()
         self.app.processEvents()
-        self.assertIs(w.port, w.battery.port)
+        self.assertIs(w.port, w.pd.port)
         self.assertFalse(w.ec_scroll.isAncestorOf(w.interface_bar))
-        self.assertFalse(w.battery.isAncestorOf(w.interface_bar))
+        self.assertFalse(w.pd.isAncestorOf(w.interface_bar))
         self.assertEqual(w.interface_bar.device_label.text(), "COM11 — Pico W (RP2040)")
         self.assertEqual(w.interface_bar.status_label.text(), "Connected")
         self.assertEqual(w.interface_bar.findChildren(QComboBox), [])
         self.assertEqual(w.interface_bar.findChildren(QToolButton), [])
         self.assertLessEqual(w.interface_bar.height(), 38)
         self.assertLess(w.interface_bar.geometry().bottom(), w.workspaces.tabBar().y())
-        for index in (0, 1, 2, 3):
+        for index in range(w.workspaces.count()):
             w.workspaces.setCurrentIndex(index)
             self.app.processEvents()
             self.assertTrue(w.interface_bar.isVisible())
@@ -58,8 +56,8 @@ class SharedInterfaceTests(unittest.TestCase):
         w = self.w
         self.connect_pico("COM12")
         with patch.object(w.discovery, "request_scan") as discover:
-            w.workspaces.setCurrentIndex(3)
-            self.assertEqual(w.battery.port.currentData(), "COM12")
+            w.workspaces.setCurrentIndex(1)
+            self.assertEqual(w.pd.port.currentData(), "COM12")
             w.workspaces.setCurrentIndex(0)
             self.assertEqual(w.port.currentData(), "COM12")
             discover.assert_not_called()
@@ -68,29 +66,43 @@ class SharedInterfaceTests(unittest.TestCase):
     def test_initial_state_does_not_trust_a_saved_com_port(self):
         self.assertIsNone(self.w.port.currentData())
         self.assertEqual(self.w.interface_bar.device_label.text(), "Not connected")
-        self.assertFalse(self.w.battery.read_button.isEnabled())
+        self.assertFalse(self.w.pd.read_button.isEnabled())
         self.settings.setValue("interface/port", "COM12")
         other = Window(self.settings, auto_discovery=False)
         self.assertIsNone(other.port.currentData())
         other.close()
         other.deleteLater()
 
-    def test_disconnect_invalidates_both_tools_and_retains_last_reading(self):
+    def test_interface_probe_keeps_offline_controls_available(self):
+        w = self.w
+        w.manufacturer.setCurrentText("ITE")
+        w.model.setCurrentText("IT8xxx")
+        w.controller.thread = Mock()
+        w.controller.worker = Mock(action="interface_probe")
+        w.controller.started.emit()
+        try:
+            self.assertTrue(w.workspaces.tabBar().isEnabled())
+            self.assertTrue(w.manufacturer.isEnabled() and w.model.isEnabled())
+            self.assertTrue(w.pd.model.isEnabled())
+            self.assertFalse(w.detect.isEnabled() or w.pd.connect_button.isEnabled())
+            self.connect_pico()
+            self.assertFalse(w.detect.isEnabled())
+        finally:
+            w.controller._on_thread_finished()
+        self.assertTrue(w.detect.isEnabled())
+
+    def test_disconnect_invalidates_both_tools(self):
         w = self.w
         self.connect_pico()
         w.connected_identity = (0x8227, 3)
-        w.battery.on_finished("battery_read", sample())
-        w.battery.profile.setCurrentIndex(1)
-        w.battery.latest_valid = True
+        w.pd.identity = Mock()
         w.port.set_device(None)
         self.assertIsNone(w.connected_identity)
-        self.assertFalse(w.battery.latest_valid)
-        self.assertIsNotNone(w.battery.snapshot)
-        self.assertEqual(w.battery.profile.currentData(), "auto")
+        self.assertIsNone(w.pd.identity)
         self.assertEqual(w.interface_bar.device_label.text(), "Not connected")
-        self.assertFalse(w.battery.read_button.isEnabled())
+        self.assertFalse(w.pd.read_button.isEnabled())
 
-    def test_status_remains_readable_during_operations_unsaved_read_and_live_capture(self):
+    def test_status_remains_readable_during_operations_and_unsaved_read(self):
         w = self.w
         self.connect_pico()
         w.controller.thread = Mock()
@@ -102,13 +114,6 @@ class SharedInterfaceTests(unittest.TestCase):
         w.pending_read = b"unsaved"
         w.update_buttons()
         self.assertTrue(w.interface_bar.isEnabled())
-        w.pending_read = None
-        w.workspaces.setCurrentIndex(3)
-        w.battery.sections.setCurrentIndex(1)
-        with patch.object(w.battery, "start"):
-            w.battery.toggle_monitor()
-        self.assertTrue(w.interface_bar.isEnabled())
-        w.battery.stop_monitor()
 
     def test_late_connect_result_cannot_restore_ec_after_unplug(self):
         w = self.w
@@ -118,17 +123,6 @@ class SharedInterfaceTests(unittest.TestCase):
         w.on_finished("connect", ((0x8227, 3), True, None))
         self.assertIsNone(w.connected_identity)
         self.assertFalse(w.keepalive.isActive())
-
-    def test_late_battery_result_cannot_enable_service_after_replug(self):
-        w = self.w
-        self.connect_pico()
-        w.controller.worker = Mock(interface_generation=w.port.generation)
-        w.port.set_device(None)
-        self.connect_pico("COM12")
-        w.battery.on_finished("battery_read", sample())
-        self.assertIsNotNone(w.battery.snapshot)
-        self.assertFalse(w.battery.latest_valid)
-        self.assertFalse(w.battery.access_button.isEnabled())
 
     def test_completed_ec_backup_is_retained_when_pico_disconnects(self):
         w = self.w

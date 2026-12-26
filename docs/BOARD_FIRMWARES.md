@@ -1,9 +1,9 @@
 # Firmware files by board
 
 The local release has `app/Spark.exe` for the Windows GUI and `pico-firmwares/`
-for board-specific UF2 files. Every supplied UF2 contains **EC Programmer**,
-**PD Controller** and **Battery Analyzer**; choose one for the exact board, not a different firmware
-for each workspace:
+for board-specific UF2 files. Each UF2 supports both **EC Programmer**
+and **PD Controller**. Choose the file for your exact board. BIOS Utils works
+offline.
 
 | UF2 | Board and Pico SDK profile |
 | --- | --- |
@@ -31,7 +31,6 @@ The board used during EC protocol development was the Waveshare RP2350-USB-A.
 | ENE EC programming | GP2 CLK, GP3 DI, GP4 DO, GP5 CS, common GND | Model-specific EDI pins and KSO3 strap |
 | Nuvoton NPCX / Microchip MEC1503, MEC1527, MEC1727 | GP3 SWDIO, GP2 SWCLK, common GND | Board's confirmed SWD signals; target powered by its board |
 | Microchip MEC1663 | GP3 TMS, GP2 TCK, GP4 TDI, GP5 TDO, common GND; optional nTRST | Board's confirmed ARC/JTAG signals; target powered by its board |
-| Battery Analyzer | GP7 DATA, GP9 CLOCK, common GND | Confirmed battery D, C and B− contacts; B+ stays disconnected from Pico |
 
 Each workspace retains its own GPIO settings. Use GPIO numbers
 rather than a board's printed I2C labels. ITE uses the same GP2/GP3 pair as
@@ -48,6 +47,4 @@ test signal also needs the board-specific low connection. Check that those
 GPIOs are exposed on your Pico variant before choosing its UF2. See the ENE
 section in the main README for target-side signal names.
 
-For batteries, connector positions and any present/enable link are model-specific.
-Use Spark's connector search and the [battery guide](BATTERIES.md); the
-[ITE guide](HARDWARE.md) describes EC wiring.
+See the [ITE wiring guide](HARDWARE.md) for EC connections.

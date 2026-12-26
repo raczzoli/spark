@@ -133,7 +133,6 @@ def main():
         firmware_licenses.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / "LICENSE", output / "pico-firmwares/LICENSE.txt")
         shutil.copy2(ROOT / "docs/THIRD_PARTY.md", output / "pico-firmwares/THIRD_PARTY.txt")
-    shutil.copy2(ROOT / "docs/BATTERIES.md", output / "Battery-Guide.md")
     if not args.app_only:
         shutil.copy2(ROOT / "docs/licenses/Chromium-OS-EC-BSD.txt", firmware_licenses)
         shutil.copy2(ROOT / "docs/licenses/Glasgow-0BSD.txt", firmware_licenses)
@@ -169,7 +168,7 @@ def main():
                             for name in ("PySide6", "pyserial", "pyinstaller", "uefi_firmware")}
     (output / "build-info.json").write_text(json.dumps(identity, indent=2) + "\n", encoding="utf-8", newline="\n")
     (output / "README.txt").write_text(
-        f"Spark - EC Programmer + PD Controller + BIOS Utils + Battery Analyzer {identity['version']} / {identity['build_id']}\n\n"
+        f"Spark - EC Programmer + PD Controller + BIOS Utils {identity['version']} / {identity['build_id']}\n\n"
         "Automated tests passed. See docs/ENE.md for protocol details.\n"
         "Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.\n"
         "Spark checks for a newer stable GitHub Release at each launch. Download ZIP opens the package in your browser; Later dismisses the notice until the next launch.\n"
@@ -198,13 +197,9 @@ def main():
         "Select the PD model; its host address is discovered automatically.\n"
         "External SPI: locate the flash chip, determine its capacity and select Size manually; no size is preselected.\n"
         "Size stays visible beside SDA/SCL; internal-memory profiles show their capacity with editing disabled.\n"
-        "Battery tab: offline connector search, SBS readings, monitoring, PDF/JSON/CSV reports.\n"
-        "Default battery pins: GP7 DATA, GP9 CLOCK, common GND; battery B+ stays off Pico.\n"
-        "Physical pin numbers are shown only for the standard 40-pin Pico footprint.\n"
-        "TI bq40z50-R3 access profile needs the battery's own keys.\n"
-        "ID 4555 / firmware 0003 supports read-only diagnostics; no service commands.\n"
         "EC Read uses one pass over the selected range; MEC1663 checks repeated word samples for read glitches.\n"
         "Write erases, programs and verifies; no automatic backup.\n"
+        "ITE keeps the debug session active every 15 seconds. Commands wait for any active check to release USB.\n"
         "ITE IT51xx/IT55xx/IT8xxx: Read, Write, Erase; Write verifies the complete image.\n"
         "Size: numeric/manual for ITE (64/128/192/256/384/512/1024 KiB); automatic and locked for ENE.\n"
         "ENE: GP2 CLK, GP3 DI, GP4 DO, GP5 CS, common GND; confirm target strap/pins.\n"
@@ -229,7 +224,7 @@ def main():
         "Source and instructions: https://github.com/raczzoli/spark\n",
         encoding="utf-8", newline="\n")
     entries = []
-    release_files = [output / "README.txt", output / "build-info.json", output / "Battery-Guide.md"]
+    release_files = [output / "README.txt", output / "build-info.json"]
     for folder in ("app", "pico-firmwares"):
         release_files.extend((output / folder).rglob("*"))
     for path in sorted(release_files):

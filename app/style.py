@@ -78,51 +78,15 @@ QLabel#interfaceLabel { color: #a5b2c1; font-size: 9pt; }
 QLabel#interfaceSeparator { color: #4a596b; font-size: 9pt; }
 QLabel#interfaceDevice { color: #c6d4e3; font-size: 9pt; }
 QLabel#interfaceStatus { color: #81d9bd; font-size: 9pt; }
-QTabWidget#batterySections QTabBar::tab { padding: 8px 16px; }
 QLabel#workspaceTitle { color: #f1f5fb; font-size: 15pt; font-weight: 600; }
-QFrame#metricCard { background: #191e26; border: 1px solid #303b48; border-radius: 10px; }
-QLabel#metricValue { color: #81e2cd; font-size: 24pt; font-weight: 600; }
 QListWidget { background: #131922; border: 1px solid #2c3745; border-radius: 6px; outline: 0; }
 QListWidget::item { padding: 9px 10px; border-bottom: 1px solid #222d39; }
 QListWidget::item:selected { color: #e8fff9; background: #193d39; border-left: 3px solid #5ed8bd; }
 QListWidget::item:hover { background: #222e3b; }
-QTableWidget { background: #131922; border: 1px solid #2d3845; border-radius: 6px; selection-background-color: #23453f; }
-QTableWidget::item { padding: 5px 7px; border-bottom: 1px solid #242f3c; }
 QHeaderView::section { color: #a5b5c7; background: #1d2835; border: none; padding: 7px; font-size: 9pt; }
-QTableCornerButton::section { background: #1d2835; border: none; }
-QCheckBox { color: #acbacb; spacing: 8px; padding: 5px 0; }
-QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #596c82; border-radius: 4px; background: #131922; }
-QCheckBox::indicator:checked { background: #359f8a; border-color: #5ed8bd; }
 QScrollBar:horizontal { background: #101318; height: 9px; margin: 0; }
 QScrollBar::handle:horizontal { background: #414c5b; border-radius: 4px; min-width: 24px; }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
-QWidget#batteryWorkspace, QWidget#batteryBody { background: #101318; }
-QFrame#batteryHeader { background: #171d25; border: 1px solid #2b3541; border-radius: 8px; }
-QWidget#batteryWorkspace QComboBox, QWidget#batteryWorkspace QLineEdit,
-QWidget#batteryWorkspace QSpinBox { min-height: 26px; }
-QWidget#batteryWorkspace QComboBox QLineEdit { border: none; background: transparent; min-height: 0; padding: 0; }
-QWidget#batteryWorkspace QPushButton { min-height: 26px; }
-QWidget#batteryWorkspace QFrame#metricCard { border: none; background: transparent; }
-QWidget#batteryWorkspace QLabel#metricValue { font-size: 18pt; color: #e7f1f1; font-weight: 600; }
-QWidget#batteryWorkspace QLabel#metricUnit { color: #9caebd; font-size: 9pt; }
-QLabel#batteryIdentity { font-size: 13pt; font-weight: 600; color: #edf3fb; }
-QLabel#batteryValue { color: #e2eaf4; font-size: 10pt; }
-QLabel#batteryState { font-size: 17pt; font-weight: 600; color: #93a0b1; }
-QLabel#batteryState[tone="warning"], QLabel#batteryBalance[tone="warning"],
-QLabel#batteryFinding[tone="warning"] { color: #efc16f; }
-QLabel#batteryState[tone="success"], QLabel#batteryBalance[tone="success"] { color: #81d9bd; }
-QLabel#batteryBalance, QLabel#batteryFinding { color: #9aaaba; font-size: 9pt; }
-QLabel#batteryFeedback { color: #9aaaba; font-size: 9pt; }
-QLabel#batteryFeedback[tone="success"] { color: #84cdb7; }
-QLabel#batteryFeedback[tone="error"] { color: #ffaaaa; }
-QToolButton#batteryInlineAction { color: #83b5df; min-height: 20px; padding: 0 2px; border: none; background: transparent; font-size: 9pt; }
-QToolButton#batteryInlineAction:hover { color: #b4d9f9; }
-QToolButton#batteryReport { min-height: 24px; padding: 2px 10px; border: 1px solid #354354; border-radius: 5px; background: #19232e; font-size: 9pt; }
-QToolButton#batteryLive { min-height: 26px; padding: 2px 12px; border: 1px solid #354354; border-radius: 5px; background: #19232e; }
-QToolButton#batteryLive:checked { color: #9ce5ce; background: #1d3933; border-color: #4c9a84; }
-QWidget#batteryWorkspace QMenu { background: #202a36; color: #e5ecf5; border: 1px solid #405064; padding: 4px; }
-QWidget#batteryWorkspace QMenu::item { padding: 7px 20px; }
-QWidget#batteryWorkspace QMenu::item:selected { background: #284c60; }
 QWidget#biosWorkspace { background: #101318; }
 QFrame#biosSidebar { background: #141a22; border-right: 1px solid #293440; }
 QListWidget#biosNavigation { border: none; background: transparent; }

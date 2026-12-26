@@ -85,8 +85,8 @@ class SharedTransportTests(unittest.TestCase):
         port = FakePort()
         with patch.object(transport.serial, "Serial", return_value=port):
             link = transport.PicoTransport("COM9")
-        port.replies = [b"OK PICO_ITE_EC_PROGRAMMER 2\n", b"CAPS INFO TAGGED SMBUS1\n"]
-        self.assertEqual(link.capabilities(), frozenset(("INFO", "TAGGED", "SMBUS1")))
+        port.replies = [b"OK PICO_ITE_EC_PROGRAMMER 2\n", b"CAPS INFO TAGGED PD4CC1\n"]
+        self.assertEqual(link.capabilities(), frozenset(("INFO", "TAGGED", "PD4CC1")))
         self.assertTrue(link._tagged)
         link.close()
 

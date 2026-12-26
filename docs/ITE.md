@@ -33,7 +33,10 @@ the `80 = F0` bank. USB identity replies retain the complete numeric ID.
 Changing between the ITE5 and IT8 session layouts clears the previous debug
 hold. An ITE5 SESSION query requires an existing hold; initial connection enters
 DBGR, stops the target and configures its watchdog before accepting the session.
-Keepalive and page operations retain the watchdog bank and renew the timed hold.
+The debug hold expires after 30 seconds without renewal. Spark checks the
+session every 15 seconds while idle in EC Programmer. The controls stay active
+during a check and a requested operation waits for exclusive USB access.
+Page operations and keepalive checks retain the watchdog bank and renew the hold.
 The selected family is a protocol choice; Spark does not reject a connection
 merely because its numeric ID is outside `8xxx`.
 

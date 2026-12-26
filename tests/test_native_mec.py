@@ -102,12 +102,12 @@ class NativeMecTests(unittest.TestCase):
 
     def test_usb_parser_tagging_and_cross_tool_isolation(self):
         commands = ("@12345678 MECCHECK", "REGREAD 00", "NPCXOPEN NPCX997KAABX 3 2", "ENEOPEN KB9052",
-                    "PDREAD 38 0 16", "SMBOPEN 7 9 1 5", "MECWRITE 000000 XYZ", "MECERASE FFFFFFF",
-                    "MECOPEN BAD 3 3 0 0 0", "RELEASE", "REGREAD 00", "PDREAD 38 0 16", "SMBOPEN 7 9 1 5")
+                    "PDREAD 38 0 16", "MECWRITE 000000 XYZ", "MECERASE FFFFFFF",
+                    "MECOPEN BAD 3 3 0 0 0", "RELEASE", "REGREAD 00", "PDREAD 38 0 16")
         result = self.target("parser", commands=commands)
-        self.assertEqual(result[:10], ["@12345678 MECCHECK OK", *["ERR MEC_ACTIVE"]*5,
+        self.assertEqual(result[:9], ["@12345678 MECCHECK OK", *["ERR MEC_ACTIVE"]*4,
                                       *["ERR MEC_ARGUMENT"]*3, "OK"])
-        self.assertEqual(result[10:13], ["ITE_DISPATCH", "PD_DISPATCH", "SMB_DISPATCH"])
+        self.assertEqual(result[9:11], ["ITE_DISPATCH", "PD_DISPATCH"])
         for close in ("MECCLOSE", "RELEASE", "ENDSESSION"):
             result = self.target("parser", commands=(close, "MECOPEN MEC1521 3 2 0 00001000 00002000", "MECCHECK"))
             self.assertEqual(result[0], "OK")

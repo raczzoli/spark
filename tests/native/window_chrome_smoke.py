@@ -67,8 +67,7 @@ def main():
                 else:
                     assert window.geometry() == original
             assert user.GetWindowLongW(hwnd, -16) & 0x00CF0000 == 0x00CF0000
-            assert window.battery.battery_choice.currentText() == ""
-            assert not settings.contains("battery/reference")
+            assert window.workspaces.count() == 3
             print("native_chrome_ok", flush=True)
         finally:
             window.close()

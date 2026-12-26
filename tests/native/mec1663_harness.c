@@ -96,10 +96,6 @@ bool ene_is_open(void) { return false; }
 bool ene_command(char *s) { (void)s; return false; }
 bool ite_command(char *s) { (void)s; usb_puts("ITE_DISPATCH"); return true; }
 bool pd_command(char *s) { if(strncmp(s,"PD",2)) return false; usb_puts("PD_DISPATCH"); return true; }
-bool smb_active(void) { return false; }
-void smb_close(void) {}
-void smb_tick(void) {}
-bool smb_command(char *s) { if(strncmp(s,"SMB",3)) return false; usb_puts("SMB_DISPATCH"); return true; }
 void bus_set_deadline(unsigned n) { (void)n; }
 unsigned bus_timing(void) { return 5; }
 static void preserved(void) {

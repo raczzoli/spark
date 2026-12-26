@@ -228,6 +228,13 @@ class GuiLifecycleTests(unittest.TestCase):
         status = self.window.status.text()
         with patch("app.operations.DeviceSession", Session):
             self.window.refresh_debug_hold()
+            w = self.window
+            self.assertTrue(w.controller.busy)
+            self.assertEqual(w.keepalive.interval(), 15_000)
+            self.assertTrue(all(control.isEnabled() for control in (
+                w.detect, w.read, w.write, w.erase, w.manufacturer, w.model,
+                w.sda, w.scl, w.flash_size, w.workspaces.tabBar())))
+            self.assertEqual(w.connection_badge.text(), "Connected")
             deadline = time.monotonic() + 5
             while self.window.controller.thread is not None and time.monotonic() < deadline:
                 self.app.processEvents()
@@ -236,6 +243,100 @@ class GuiLifecycleTests(unittest.TestCase):
         self.assertEqual(calls, [("refresh", False), ("close", False)])
         self.assertEqual(self.window.status.text(), status)
         self.assertTrue(self.window.write.isEnabled())
+
+    def simulate_keepalive(self):
+        w = self.window
+        w.controller.thread = Mock()
+        w.controller.worker = SimpleNamespace(action="keepalive")
+        w.controller.started.emit()
+
+    def test_keepalive_queues_one_read_and_does_not_drop_the_click(self):
+        w = self.window
+        self.simulate_keepalive()
+        with patch.object(w.controller, "start") as launch:
+            w.read.click()
+            self.assertFalse(w.read.isEnabled() or w.write.isEnabled() or w.model.isEnabled())
+            w.detect.click()
+            self.assertEqual(w._pending_operation, ("read", None))
+            launch.assert_not_called()
+            w.controller._on_thread_finished()
+            launch.assert_called_once()
+            self.assertEqual(launch.call_args.args[0].action, "read")
+            self.assertIsNone(w._pending_operation)
+
+    def test_keepalive_still_requires_confirmation_and_cancels_erase_on_failure(self):
+        w = self.window
+        self.simulate_keepalive()
+        with patch.object(w.controller, "start") as launch, patch(
+                "app.gui.QMessageBox.question",
+                side_effect=[QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]) as confirm:
+            w.erase.click()
+            self.assertIsNone(w._pending_operation)
+            w.erase.click()
+            self.assertEqual(confirm.call_count, 2)
+            self.assertEqual(w._pending_operation, ("erase", None))
+            w.on_failed("EC identity changed during keepalive")
+            w.controller._on_thread_finished()
+            launch.assert_not_called()
+            self.assertIsNone(w._pending_operation)
+            self.assertIsNone(w.connected_identity)
+            self.assertFalse(w.erase.isEnabled())
+
+    def test_keepalive_disconnect_on_workspace_change_waits_for_usb(self):
+        w = self.window
+        w.keepalive.start()
+        self.simulate_keepalive()
+        with patch.object(w.controller, "start") as launch:
+            w.workspaces.setCurrentIndex(1)
+            self.assertFalse(w.keepalive.isActive())
+            self.assertEqual(w._pending_operation, ("disconnect", None))
+            launch.assert_not_called()
+            w.controller._on_thread_finished()
+            launch.assert_called_once()
+            self.assertEqual(launch.call_args.args[0].action, "disconnect")
+
+    def test_unplug_cancels_confirmed_write_waiting_for_keepalive(self):
+        w = self.window
+        image = Path(self.temp.name) / "ec.bin"
+        image.write_bytes(bytes(w.flash_size_bytes()))
+        self.simulate_keepalive()
+        with patch.object(w.controller, "start") as launch, \
+                patch("app.gui.QFileDialog.getOpenFileName", return_value=(str(image), "")), \
+                patch("app.gui.QMessageBox.question", return_value=QMessageBox.StandardButton.Yes) as confirm:
+            w.write.click()
+            confirm.assert_called_once()
+            self.assertEqual(w._pending_operation, ("write", str(image)))
+            w.port.set_device(None)
+            w.controller._on_thread_finished()
+            self.assertIsNone(w._pending_operation)
+            launch.assert_not_called()
+
+    def test_unsaved_backup_can_be_discarded_during_keepalive(self):
+        w = self.window
+        w.pending_read = b"unsaved"
+        self.simulate_keepalive()
+        self.assertTrue(w.save_read_button.isEnabled() and w.discard_read_button.isEnabled())
+        self.assertFalse(w.read.isEnabled() or w.write.isEnabled() or w.erase.isEnabled())
+        with patch("app.gui.QMessageBox.question", return_value=QMessageBox.StandardButton.Yes):
+            w.discard_read_button.click()
+        self.assertIsNone(w.pending_read)
+        w.controller._on_thread_finished()
+
+    def test_cancelled_close_during_keepalive_preserves_unsaved_read_and_timer(self):
+        w = self.window
+        w.pending_read = b"unsaved"
+        w.keepalive.start()
+        self.simulate_keepalive()
+        with patch("app.gui.QMessageBox.question", return_value=QMessageBox.StandardButton.No) as confirm:
+            w.close()
+            self.assertTrue(w._close_when_idle)
+            w.controller._on_thread_finished()
+            confirm.assert_called_once()
+        self.assertFalse(w._close_when_idle)
+        self.assertTrue(w.keepalive.isActive())
+        self.assertTrue(w.save_read_button.isEnabled())
+        self.assertEqual(w.pending_read, b"unsaved")
+        w.pending_read = None
 
     def test_failure_invalidates_all_flash_buttons(self):
         self.window.controller.worker = SimpleNamespace(action="read")

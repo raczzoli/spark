@@ -33,10 +33,6 @@ bool ene_is_open(void) { return false; }
 bool ene_command(char *cmd) { (void)cmd; return false; }
 bool ite_command(char *cmd) { (void)cmd; usb_puts("ITE_DISPATCH"); return true; }
 bool pd_command(char *cmd) { (void)cmd; return false; }
-bool smb_active(void) { return false; }
-void smb_tick(void) {}
-void smb_close(void) {}
-bool smb_command(char *cmd) { (void)cmd; return false; }
 void bus_set_deadline(unsigned ms) { (void)ms; }
 unsigned bus_timing(void) { return 5; }
 const char *swd_error(void) { return "INJECTED_SWD_FAULT"; }

@@ -18,6 +18,11 @@ class OperationController(QObject):
     def busy(self):
         return self.thread is not None
 
+    @property
+    def blocks_ui(self):
+        """Background checks own USB but leave navigation and settings available."""
+        return self.busy and getattr(self.worker, "action", None) not in ("keepalive", "interface_probe")
+
     def start(self, worker):
         """Own one worker until its thread exits, including target cleanup.
 

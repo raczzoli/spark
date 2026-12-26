@@ -1,4 +1,4 @@
-Spark - EC Programmer + PD Controller + BIOS Utils + Battery Analyzer 0.9.0 / 0850311aa791
+Spark - EC Programmer + PD Controller + BIOS Utils 0.10.0 / f103818ae5db
 
 Automated tests passed. See docs/ENE.md for protocol details.
 Run app/Spark.exe; pico-firmwares/ contains board-specific UF2 files.
@@ -28,13 +28,9 @@ Default PD pins: GP3 SDA, GP2 SCL, common GND; target powered separately.
 Select the PD model; its host address is discovered automatically.
 External SPI: locate the flash chip, determine its capacity and select Size manually; no size is preselected.
 Size stays visible beside SDA/SCL; internal-memory profiles show their capacity with editing disabled.
-Battery tab: offline connector search, SBS readings, monitoring, PDF/JSON/CSV reports.
-Default battery pins: GP7 DATA, GP9 CLOCK, common GND; battery B+ stays off Pico.
-Physical pin numbers are shown only for the standard 40-pin Pico footprint.
-TI bq40z50-R3 access profile needs the battery's own keys.
-ID 4555 / firmware 0003 supports read-only diagnostics; no service commands.
 EC Read uses one pass over the selected range; MEC1663 checks repeated word samples for read glitches.
 Write erases, programs and verifies; no automatic backup.
+ITE keeps the debug session active every 15 seconds. Commands wait for any active check to release USB.
 ITE IT51xx/IT55xx/IT8xxx: Read, Write, Erase; Write verifies the complete image.
 Size: numeric/manual for ITE (64/128/192/256/384/512/1024 KiB); automatic and locked for ENE.
 ENE: GP2 CLK, GP3 DI, GP4 DO, GP5 CS, common GND; confirm target strap/pins.

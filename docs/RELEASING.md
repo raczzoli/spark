@@ -9,8 +9,8 @@ Optional `--toolchain` and `--picotool` accept toolchain/configuration directori
 The builder runs the tests, compiles all ten board profiles, validates the UF2
 board/family/build metadata and checks that the packaged GUI starts.
 Startup checks use temporary settings and do not access USB devices or the network.
-UI previews/tests must also use isolated settings; do not seed the user's battery
-selection or bundle diagnostic snapshots and test reports with the application.
+Use temporary settings for UI previews and tests. Exclude diagnostic snapshots
+and test reports from the application package.
 
 Output is updated directly in **release/app/** and **release/pico-firmwares/**.
 The Windows application is **Spark.exe**, built from **Spark.spec**.
@@ -29,7 +29,7 @@ Before publishing:
 2. Commit source, tests, docs, VERSION and the current release/app and
    release/pico-firmwares distribution with licenses and manifests; push the intended branch.
 3. Create a `vMAJOR.MINOR.PATCH` version tag on that commit, matching `VERSION`.
-4. Package only app/, pico-firmwares/, README.txt, Battery-Guide.md, build-info.json and the hash
+4. Package only app/, pico-firmwares/, README.txt, build-info.json and the hash
    manifest. Do not include older ZIPs or release notes from earlier builds.
 5. Name the archive `Spark-vMAJOR.MINOR.PATCH.zip`, for example `Spark-v0.8.1.zip`.
    Publish a normal GitHub Release and upload the package and checksum file.

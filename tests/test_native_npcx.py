@@ -110,11 +110,11 @@ class NativeNpcxTests(unittest.TestCase):
         self.assertEqual(self.target("halted")[-1], "CLOSE=1 RELEASED=1 SR_WRITES=0 HALTED=1")
 
     def test_parser_and_tagged_reply_and_cross_tool_isolation(self):
-        commands = ("@12345678 NPCXCHECK", "REGREAD 00", "ENEOPEN KB9052", "PDREAD 38 0 16", "SMBOPEN 7 9 1 5",
-                    "NPCXWRITE 000000 XYZ", "NPCXERASE FFFFFFF", "NPCXOPEN BAD 3 3", "RELEASE", "REGREAD 00", "PDREAD 38 0 16", "SMBOPEN 7 9 1 5")
+        commands = ("@12345678 NPCXCHECK", "REGREAD 00", "ENEOPEN KB9052", "PDREAD 38 0 16",
+                    "NPCXWRITE 000000 XYZ", "NPCXERASE FFFFFFF", "NPCXOPEN BAD 3 3", "RELEASE", "REGREAD 00", "PDREAD 38 0 16")
         result = self.target("parser", commands=commands)
-        self.assertEqual(result[:9], ["@12345678 NPCXCHECK OK", *["ERR NPCX_ACTIVE"]*4, *["ERR NPCX_ARGUMENT"]*3, "OK"])
-        self.assertEqual(result[9:12], ["ITE_DISPATCH", "PD_DISPATCH", "SMB_DISPATCH"])
+        self.assertEqual(result[:8], ["@12345678 NPCXCHECK OK", *["ERR NPCX_ACTIVE"]*3, *["ERR NPCX_ARGUMENT"]*3, "OK"])
+        self.assertEqual(result[8:10], ["ITE_DISPATCH", "PD_DISPATCH"])
         # ITE session cleanup releases the same GPIOs; it must follow SWD close.
         for close_command in ("ENDSESSION", "RELEASE", "NPCXCLOSE"):
             with self.subTest(close_command=close_command):
